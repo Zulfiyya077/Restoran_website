@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Outfit } from "next/font/google";
 import Footer from "@/components/Footer";
+import HashScroll from "@/components/HashScroll";
 import MotionProvider from "@/components/MotionProvider";
 import Navbar from "@/components/Navbar";
 import { siteUrl } from "@/lib/site";
@@ -30,6 +31,7 @@ export default function RootLayout({
       <body className={`${playfair.variable} ${outfit.variable} antialiased`}>
         <MotionProvider>
           <Navbar />
+          <HashScroll />
           <main className="relative bg-quzetti-green min-h-screen overflow-x-hidden">{children}</main>
           <Footer />
         </MotionProvider>
