@@ -65,32 +65,36 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
   }
 
   if (season === "yaz") {
-    const butterfly = random() > 0.88;
+    const roll = random();
+    const butterfly = roll < 0.38;
+    const flower = !butterfly && roll < 0.62;
     return {
-      x, y, z,
-      size: butterfly ? 14 + random() * 8 : 5 + z * 9,
-      vx: butterfly ? 0.35 + random() * 0.45 : (random() - 0.4) * 0.45,
-      vy: butterfly ? 0.08 + random() * 0.2 : 0.22 + z * 0.55,
+      x, y: butterfly ? h * (0.15 + random() * 0.55) : y,
+      z,
+      size: butterfly ? 20 + random() * 8 : flower ? 12 + random() * 6 : 5 + z * 8,
+      vx: butterfly ? 0.45 + random() * 0.4 : flower ? (random() - 0.5) * 0.12 : (random() - 0.4) * 0.45,
+      vy: butterfly ? 0.05 + random() * 0.18 : flower ? (random() - 0.5) * 0.08 : 0.22 + z * 0.55,
       rot: random() * Math.PI * 2,
-      spin: butterfly ? 0 : (random() - 0.5) * 0.05,
+      spin: butterfly || flower ? 0 : (random() - 0.5) * 0.05,
       phase: random() * Math.PI * 2,
-      kind: butterfly ? 1 : random() > 0.55 ? 2 : 0,
-      alpha: butterfly ? 0.9 : 0.45 + z * 0.4,
+      kind: butterfly ? 1 : flower ? 3 : random() > 0.5 ? 2 : 0,
+      alpha: butterfly || flower ? 0.95 : 0.5 + z * 0.4,
     };
   }
 
   if (season === "yay") {
     return {
-      x: w * (0.35 + random() * 0.6),
-      y: h * (0.08 + random() * 0.7),
-      z, size: 0.6 + z * 2.4,
-      vx: 0.04 + random() * 0.12,
-      vy: (random() - 0.55) * 0.08,
-      rot: 0,
-      spin: 0,
+      x: random() * w,
+      y: h * (0.12 + random() * 0.62),
+      z,
+      size: 13 + random() * 7,
+      vx: 0.18 + random() * 0.22,
+      vy: (random() - 0.5) * 0.12,
+      rot: (random() - 0.5) * 0.25,
+      spin: (random() - 0.5) * 0.01,
       phase: random() * Math.PI * 2,
-      kind: z > 0.75 ? 1 : 0,
-      alpha: 0.12 + z * 0.4,
+      kind: Math.floor(random() * 3),
+      alpha: 0.88 + random() * 0.12,
     };
   }
 
@@ -198,44 +202,225 @@ function drawPetal(ctx: CanvasRenderingContext2D, p: Particle) {
 }
 
 function drawButterfly(ctx: CanvasRenderingContext2D, p: Particle, t: number) {
-  const flap = 0.72 + Math.sin(t * 0.018 + p.phase) * 0.18;
+  const flap = 0.72 + Math.sin(t * 0.02 + p.phase) * 0.28;
+  const s = p.size;
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.rotate(Math.sin(p.phase) * 0.35);
+  ctx.rotate(-0.55 + Math.sin(p.phase * 0.45) * 0.12);
   ctx.globalAlpha = p.alpha;
+
+  const palettes = [
+    { top: "#5B8FBF", bottom: "#F4E4E8", edge: "#1E3A4A", spot: "#F6E7C1" },
+    { top: "#D9899A", bottom: "#FFF8F2", edge: "#6A2A38", spot: "#2D4A43" },
+    { top: "#E07A3A", bottom: "#F6E7C1", edge: "#5C2A10", spot: "#2A1A10" },
+  ];
+  const c = palettes[Math.floor(p.z * palettes.length)] ?? palettes[0];
 
   const wing = (side: number) => {
     ctx.save();
-    ctx.scale(side, 1);
-    ctx.rotate(-0.15);
-    ctx.fillStyle = "rgba(196, 150, 70, 0.92)";
+    ctx.scale(side * flap, 1);
+    ctx.fillStyle = c.top;
+    ctx.strokeStyle = c.edge;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.ellipse(p.size * 0.15, -p.size * 0.15, p.size * 0.85 * flap, p.size * 0.7, -0.35, 0, Math.PI * 2);
+    ctx.moveTo(0, -s * 0.05);
+    ctx.bezierCurveTo(s * 0.35, -s * 1.15, s * 1.35, -s * 0.95, s * 1.28, -s * 0.18);
+    ctx.bezierCurveTo(s * 1.05, s * 0.08, s * 0.28, s * 0.12, 0, 0);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "rgba(229, 213, 165, 0.85)";
+    ctx.stroke();
+    ctx.fillStyle = c.bottom;
     ctx.beginPath();
-    ctx.ellipse(p.size * 0.05, p.size * 0.28, p.size * 0.45 * flap, p.size * 0.38, 0.25, 0, Math.PI * 2);
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(s * 0.3, s * 0.2, s * 1.05, s * 0.95, s * 0.48, s * 1.2);
+    ctx.bezierCurveTo(s * 0.08, s * 0.85, s * 0.05, s * 0.28, 0, 0);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "rgba(45, 74, 67, 0.35)";
+    ctx.stroke();
+    ctx.fillStyle = c.spot;
     ctx.beginPath();
-    ctx.ellipse(p.size * 0.35, -p.size * 0.2, p.size * 0.18 * flap, p.size * 0.16, 0, 0, Math.PI * 2);
+    ctx.ellipse(s * 0.62, -s * 0.42, s * 0.16, s * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.beginPath();
+    ctx.ellipse(s * 0.62, -s * 0.42, s * 0.07, s * 0.08, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   };
 
   wing(-1);
   wing(1);
-  ctx.strokeStyle = "rgba(30, 30, 28, 0.85)";
-  ctx.lineWidth = 1.1;
+
+  ctx.fillStyle = "#161410";
   ctx.beginPath();
-  ctx.moveTo(0, -p.size * 0.45);
-  ctx.lineTo(0, p.size * 0.5);
+  ctx.ellipse(0, s * 0.06, s * 0.11, s * 0.62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, -s * 0.28, s * 0.16, s * 0.18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#161410";
+  ctx.lineWidth = 1.15;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, -s * 0.4);
+  ctx.quadraticCurveTo(-s * 0.28, -s * 1.05, -s * 0.48, -s * 1.18);
+  ctx.moveTo(0, -s * 0.4);
+  ctx.quadraticCurveTo(s * 0.28, -s * 1.05, s * 0.48, -s * 1.18);
   ctx.stroke();
+  ctx.fillStyle = "#161410";
   ctx.beginPath();
-  ctx.moveTo(0, -p.size * 0.4);
-  ctx.quadraticCurveTo(-4, -p.size * 0.85, -6, -p.size * 0.95);
-  ctx.moveTo(0, -p.size * 0.4);
-  ctx.quadraticCurveTo(4, -p.size * 0.85, 6, -p.size * 0.95);
+  ctx.arc(-s * 0.48, -s * 1.18, 1.4, 0, Math.PI * 2);
+  ctx.arc(s * 0.48, -s * 1.18, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlower(ctx: CanvasRenderingContext2D, p: Particle, t: number) {
+  const s = p.size;
+  const sway = Math.sin(t * 0.002 + p.phase) * 0.12;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(sway);
+  ctx.globalAlpha = p.alpha;
+  ctx.strokeStyle = "rgba(90, 130, 80, 0.85)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, s * 1.4);
+  ctx.quadraticCurveTo(-s * 0.15, s * 0.5, 0, s * 0.15);
+  ctx.stroke();
+  const palettes = [
+    ["#E8C9D2", "#F4E4E8"],
+    ["#F2D3C4", "#F6E7C1"],
+    ["#CBB26A", "#F4E4E8"],
+  ];
+  const pair = palettes[Math.floor(p.z * palettes.length)] ?? palettes[0];
+  const petals = 5;
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate((i / petals) * Math.PI * 2);
+    ctx.fillStyle = i % 2 === 0 ? pair[0] : pair[1];
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.55, s * 0.28, s * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = "#CBB26A";
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(90, 60, 20, 0.45)";
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawIceCream(ctx: CanvasRenderingContext2D, p: Particle) {
+  const s = p.size;
+  const scoops = [
+    ["#F2D3C4", "#E8B4B8"],
+    ["#F6E7C1", "#E5D5A5"],
+    ["#D8F0E3", "#A8D4C0"],
+  ];
+  const pair = scoops[p.kind % scoops.length] ?? scoops[0];
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rot);
+  ctx.globalAlpha = p.alpha;
+
+  ctx.fillStyle = "#D4A24A";
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.32, s * 0.15);
+  ctx.lineTo(s * 0.32, s * 0.15);
+  ctx.lineTo(0, s * 1.15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(120, 70, 20, 0.35)";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.16, s * 0.2);
+  ctx.lineTo(0, s * 1.0);
+  ctx.moveTo(s * 0.16, s * 0.2);
+  ctx.lineTo(0, s * 1.0);
+  ctx.stroke();
+
+  ctx.fillStyle = pair[0];
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.08, s * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = pair[1];
+  ctx.beginPath();
+  ctx.arc(-s * 0.12, -s * 0.48, s * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.beginPath();
+  ctx.arc(-s * 0.18, -s * 0.55, s * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSmallSun(ctx: CanvasRenderingContext2D, hero: Box, t: number) {
+  const cx = hero.x + hero.w * 0.9;
+  const cy = hero.y + hero.h * 0.16;
+  const r = Math.min(22, hero.w * 0.028);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.00015);
+  ctx.strokeStyle = "rgba(229, 213, 165, 0.75)";
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.45);
+    ctx.lineTo(0, r * 2.15);
+    ctx.stroke();
+  }
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, "#FFF3C4");
+  g.addColorStop(1, "#E5D5A5");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSmallWaves(ctx: CanvasRenderingContext2D, hero: Box, t: number) {
+  const h = Math.min(58, hero.h * 0.1);
+  const top = hero.y + hero.h - h;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(hero.x, top - 10, hero.w, h + 10);
+  ctx.clip();
+  const layers = [
+    { color: "rgba(150, 205, 210, 0.38)", amp: 6, len: 92, speed: 0.0018, y: 8 },
+    { color: "rgba(80, 150, 160, 0.42)", amp: 5, len: 58, speed: 0.0025, y: 20 },
+    { color: "rgba(45, 110, 125, 0.48)", amp: 3.5, len: 40, speed: 0.0032, y: 34 },
+  ];
+  for (const layer of layers) {
+    ctx.beginPath();
+    ctx.moveTo(hero.x, hero.y + hero.h);
+    for (let x = 0; x <= hero.w; x += 5) {
+      const y =
+        top +
+        layer.y +
+        Math.sin((hero.x + x) / layer.len + t * layer.speed) * layer.amp;
+      ctx.lineTo(hero.x + x, y);
+    }
+    ctx.lineTo(hero.x + hero.w, hero.y + hero.h);
+    ctx.closePath();
+    ctx.fillStyle = layer.color;
+    ctx.fill();
+  }
+  ctx.strokeStyle = "rgba(232, 246, 248, 0.55)";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let x = 0; x <= hero.w; x += 5) {
+    const y = top + 8 + Math.sin((hero.x + x) / 92 + t * 0.0018) * 6;
+    if (x === 0) ctx.moveTo(hero.x + x, y);
+    else ctx.lineTo(hero.x + x, y);
+  }
   ctx.stroke();
   ctx.restore();
 }
@@ -293,43 +478,13 @@ function drawRain(ctx: CanvasRenderingContext2D, p: Particle) {
   ctx.restore();
 }
 
-function drawGoldenHour(ctx: CanvasRenderingContext2D, hero: Box, t: number, small: boolean) {
-  const cx = hero.x + hero.w * 0.92;
-  const cy = hero.y + hero.h * 0.02;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(hero.x, hero.y, hero.w, hero.h);
-  ctx.clip();
-
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, hero.w * 0.7);
-  glow.addColorStop(0, "rgba(255, 210, 120, 0.16)");
-  glow.addColorStop(0.45, "rgba(203, 178, 106, 0.06)");
-  glow.addColorStop(1, "rgba(203, 178, 106, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(hero.x, hero.y, hero.w, hero.h);
-
-  ctx.globalCompositeOperation = "lighter";
-  const rays = small ? 4 : 7;
-  for (let i = 0; i < rays; i++) {
-    const a = 2.05 + i * 0.09 + Math.sin(t * 0.00025 + i) * 0.03;
-    const spread = 0.035 + (i % 3) * 0.012;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, hero.h * 1.15, a - spread, a + spread);
-    ctx.closePath();
-    ctx.fillStyle = `rgba(255, 214, 140, ${0.045 + (i % 2) * 0.02})`;
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 function countFor(season: Season, small: boolean): number {
   const n =
     season === "payiz" ? 110 :
     season === "qis" ? 95 :
-    season === "yaz" ? 48 :
-    55;
-  return small ? Math.round(n * 0.5) : n;
+    season === "yaz" ? 28 :
+    14;
+  return small ? Math.round(n * 0.65) : n;
 }
 
 export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): SeasonalScene {
@@ -384,10 +539,10 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
     ctx.clearRect(0, 0, width, height);
 
     const hero = heroRect();
-    const small = width < 700;
 
     if (season === "yay" && hero && hero.h > 80) {
-      drawGoldenHour(ctx, hero, frame, small);
+      drawSmallSun(ctx, hero, frame);
+      drawSmallWaves(ctx, hero, frame);
     }
 
     for (const p of particles) {
@@ -402,13 +557,21 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
       } else if (season === "yaz") {
         p.phase += 0.016 * dt;
         if (p.kind === 1) {
-          p.x += (p.vx + Math.sin(p.phase) * 1.1) * dt;
-          p.y += (p.vy + Math.cos(p.phase * 0.7) * 0.55) * dt;
-          if (p.x > width + 40) p.x = -20;
-          if (p.y > height + 40) p.y = -20;
-          if (p.y < -40) p.y = height * 0.4;
-          p.alpha = fadeOutsideHero(hero, p.y, 0.9);
+          p.x += (p.vx + Math.sin(p.phase) * 0.9) * dt;
+          p.y += (p.vy + Math.cos(p.phase * 0.7) * 0.45) * dt;
+          if (p.x > width + 40) p.x = -30;
+          if (p.y > height * 0.85) p.vy *= -1;
+          if (p.y < 60) p.vy = Math.abs(p.vy);
+          p.alpha = fadeOutsideHero(hero, p.y, 0.95);
           drawButterfly(ctx, p, frame);
+        } else if (p.kind === 3) {
+          p.x += (p.vx + Math.sin(p.phase) * 0.15) * dt;
+          p.y += p.vy * dt;
+          if (p.x < -30) p.x = width + 20;
+          if (p.x > width + 30) p.x = -20;
+          if (p.y > height + 40 || p.y < -40) Object.assign(p, spawn(season, width, height, random, true));
+          p.alpha = fadeOutsideHero(hero, p.y, 0.95);
+          drawFlower(ctx, p, frame);
         } else {
           p.x += (p.vx + Math.sin(p.phase) * 0.28) * dt;
           p.y += p.vy * dt;
@@ -418,22 +581,15 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
           drawPetal(ctx, p);
         }
       } else if (season === "yay") {
-        p.phase += 0.01 * dt;
-        p.x += (p.vx + Math.sin(p.phase) * 0.08) * dt;
-        p.y += (p.vy + Math.cos(p.phase * 0.6) * 0.06) * dt;
-        if (p.x > width) p.x = width * 0.4;
-        if (p.y < 0) p.y = height * 0.2;
-        if (p.y > height) p.y = 40;
-        const visible = !hero || (p.y > hero.y && p.y < hero.y + hero.h * 0.95 && p.x > hero.w * 0.25);
-        if (!visible) continue;
-        const glow = p.kind === 1 ? p.size * 7 : p.size * 4;
-        drawSoftDisc(ctx, p.x, p.y, glow, "rgba(255, 214, 140, 0.9)", p.alpha * 0.55);
-        ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = "rgba(255, 236, 190, 0.95)";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * 0.45, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        p.phase += 0.012 * dt;
+        p.x += (p.vx + Math.sin(p.phase) * 0.2) * dt;
+        p.y += (p.vy + Math.cos(p.phase) * 0.25) * dt;
+        p.rot += p.spin * dt;
+        if (p.x > width + 40) p.x = -30;
+        if (p.y < 50) p.y = 50;
+        if (hero && p.y > hero.y + hero.h - 70) p.y = hero.y + hero.h * 0.2;
+        p.alpha = fadeOutsideHero(hero, p.y, 0.92);
+        drawIceCream(ctx, p);
       } else {
         p.phase += 0.014 * dt;
         p.x += p.vx * dt;
