@@ -74,3 +74,70 @@ export function dishBlurb(
     locale === "ru" ? item.descRu : locale === "en" ? item.descEn : item.descAz;
   return text || fallback;
 }
+
+const CYR_LATIN: Record<string, string> = {
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "e",
+  ж: "zh",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "h",
+  ц: "c",
+  ч: "ch",
+  ш: "sh",
+  щ: "sh",
+  ъ: "",
+  ы: "i",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+};
+
+/** Fold AZ/RU letters so "lule" matches "Lülə", "плов" matches "Plov", and "i" matches "İ/ı". */
+export function foldSearch(text: string): string {
+  return text
+    .replace(/İ/g, "i")
+    .replace(/I/g, "i")
+    .replace(/ı/g, "i")
+    .toLowerCase()
+    .replace(/[а-яё]/g, (ch) => CYR_LATIN[ch] ?? ch)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/ə/g, "e")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Search the whole catalog. Every query token must prefix a word in name, group, or description. */
+export function searchDishes(query: string): MenuDish[] {
+  const tokens = foldSearch(query)
+    .split(" ")
+    .filter((token) => token.length >= 2);
+  if (tokens.length === 0) return [];
+  return menuItems.filter((item) => {
+    const words = foldSearch(
+      [item.name, item.descAz, item.descRu, item.descEn, item.group]
+        .filter(Boolean)
+        .join(" "),
+    ).split(" ");
+    return tokens.every((token) => words.some((word) => word.startsWith(token)));
+  });
+}

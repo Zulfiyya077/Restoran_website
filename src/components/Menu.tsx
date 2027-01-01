@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronRight, ArrowRight, Search, X } from "lucide-react";
 import { useT } from "@/components/LanguageProvider";
 import DrinkFX from "@/components/DrinkFX";
 import {
@@ -12,6 +12,7 @@ import {
   dishesInCategory,
   drinkGroups,
   menuCategories,
+  searchDishes,
   type MenuCategory,
 } from "@/lib/menu";
 
@@ -22,6 +23,9 @@ export default function Menu() {
   const [activeCategory, setActiveCategory] = useState<MenuCategory>("breakfast");
   const [drinkGroup, setDrinkGroup] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE);
+  const [query, setQuery] = useState("");
+
+  const searching = query.trim().length > 0;
 
   const categoryItems = useMemo(
     () => dishesInCategory(activeCategory),
@@ -29,9 +33,10 @@ export default function Menu() {
   );
 
   const filteredItems = useMemo(() => {
+    if (searching) return searchDishes(query);
     if (activeCategory !== "drinks" || !drinkGroup) return categoryItems;
     return categoryItems.filter((item) => item.group === drinkGroup);
-  }, [activeCategory, categoryItems, drinkGroup]);
+  }, [activeCategory, categoryItems, drinkGroup, query, searching]);
 
   const itemsToDisplay = filteredItems.slice(0, visibleCount);
   const canShowMore = filteredItems.length > visibleCount;
@@ -39,6 +44,12 @@ export default function Menu() {
   const selectCategory = (cat: MenuCategory) => {
     setActiveCategory(cat);
     setDrinkGroup(null);
+    setQuery("");
+    setVisibleCount(PAGE);
+  };
+
+  const onQueryChange = (value: string) => {
+    setQuery(value);
     setVisibleCount(PAGE);
   };
 
@@ -57,6 +68,52 @@ export default function Menu() {
           <div className="w-24 h-1 bg-gradient-to-r from-transparent via-quzetti-gold to-transparent mx-auto" />
         </div>
 
+        <div className="max-w-xl mx-auto mb-10">
+          <label htmlFor="menu-search" className="sr-only">
+            {t("menu.searchLabel")}
+          </label>
+          <div className="relative">
+            <Search
+              className="absolute left-5 top-1/2 -translate-y-1/2 text-quzetti-gold/60 pointer-events-none"
+              size={18}
+              aria-hidden
+            />
+            <input
+              id="menu-search"
+              type="search"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") onQueryChange("");
+              }}
+              placeholder={t("menu.searchPh")}
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              className="w-full appearance-none bg-white/5 border border-quzetti-gold/25 rounded-full pl-14 pr-14 py-3.5 text-white placeholder:text-white/35 focus:outline-none focus:border-quzetti-gold focus:shadow-[0_0_20px_rgba(203,178,106,0.15)] transition-all [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searching && (
+              <button
+                type="button"
+                onClick={() => onQueryChange("")}
+                aria-label={t("menu.searchClear")}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/50 hover:text-quzetti-gold p-1"
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
+          {searching && (
+            <p className="mt-3 text-center text-xs tracking-wide text-white/50">
+              {t("menu.searchAll")}
+              {filteredItems.length > 0
+                ? ` · ${t("menu.searchCount", { n: String(filteredItems.length) })}`
+                : ""}
+            </p>
+          )}
+        </div>
+
+        {!searching && (
         <div className="flex flex-wrap justify-center gap-2 md:gap-3 mb-8">
           {menuCategories.map((cat) => (
             <button
@@ -74,8 +131,9 @@ export default function Menu() {
             </button>
           ))}
         </div>
+        )}
 
-        {activeCategory === "drinks" && (
+        {activeCategory === "drinks" && !searching && (
           <div className="flex flex-wrap justify-center gap-2 mb-12">
             <button
               type="button"
@@ -115,8 +173,13 @@ export default function Menu() {
           </div>
         )}
 
-        {activeCategory !== "drinks" && <div className="mb-8" />}
+        {activeCategory !== "drinks" && !searching && <div className="mb-8" />}
 
+        {searching && filteredItems.length === 0 ? (
+          <p className="text-center text-white/50 py-16 text-sm md:text-base">
+            {t("menu.searchEmpty")}
+          </p>
+        ) : (
         <motion.div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <AnimatePresence>
             {itemsToDisplay.map((item) => {
@@ -185,6 +248,7 @@ export default function Menu() {
             })}
           </AnimatePresence>
         </motion.div>
+        )}
 
         {canShowMore && (
           <div className="mt-20 text-center">
