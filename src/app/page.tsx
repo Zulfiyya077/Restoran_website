@@ -6,14 +6,16 @@ import Hero from "@/components/Hero";
 import Menu from "@/components/Menu";
 import Reservation from "@/components/Reservation";
 import Logo from "@/components/Logo";
-import { Instagram, Facebook, Globe, MapPin, Phone as PhoneIcon, Mail, ExternalLink, Play, Image as ImageIcon } from 'lucide-react';
+import { Instagram, Facebook, Globe, MapPin, Phone as PhoneIcon, Mail, Clock, ExternalLink, Play, Image as ImageIcon } from 'lucide-react';
 import { useState, useEffect, useTransition } from 'react';
+import Image from 'next/image';
+import { contact } from '@/lib/contact';
 
 export default function Home() {
   const [showAboutDetail, setShowAboutDetail] = useState(false);
   const [showContactDetail, setShowContactDetail] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   // Scroll to top when view changes
   useEffect(() => {
@@ -41,6 +43,7 @@ export default function Home() {
   const handleShowAbout = () => {
     setIsLoading(true);
     startTransition(() => {
+      setShowContactDetail(false);
       setShowAboutDetail(true);
     });
     setTimeout(() => setIsLoading(false), 800);
@@ -49,6 +52,7 @@ export default function Home() {
   const handleShowContact = () => {
     setIsLoading(true);
     startTransition(() => {
+      setShowAboutDetail(false);
       setShowContactDetail(true);
     });
     setTimeout(() => setIsLoading(false), 800);
@@ -56,7 +60,7 @@ export default function Home() {
 
   return (
     <main className="relative bg-quzetti-green min-h-screen overflow-x-hidden">
-      <Navbar onNavClick={resetViews} />
+      <Navbar onNavClick={resetViews} onContactClick={handleShowContact} />
       <AnimatePresence>
         {!showAboutDetail && !showContactDetail ? (
           <motion.div
@@ -91,10 +95,11 @@ export default function Home() {
                 >
                   <div className="relative h-[600px] rounded-[3rem] overflow-hidden shadow-2xl group">
                     <div className="absolute inset-0 bg-gradient-to-t from-quzetti-green/60 to-transparent z-10 transition-opacity group-hover:opacity-40" />
-                    <img
+                    <Image
                       src="/images/hero.png"
                       alt="Quzetti Interior"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2s]"
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-[2s]"
                     />
                     <div className="absolute bottom-12 left-12 z-20">
                       <div className="bg-quzetti-gold text-quzetti-green px-6 py-2 rounded-full font-black text-xs tracking-widest uppercase">
@@ -192,7 +197,7 @@ export default function Home() {
                   </div>
                   <motion.a
                     whileHover={{ scale: 1.05 }}
-                    href="https://maps.google.com"
+                    href={contact.mapsUrl}
                     target="_blank"
                     className="flex items-center gap-3 px-8 py-3 rounded-full border border-quzetti-gold/30 text-quzetti-gold hover:bg-quzetti-gold hover:text-quzetti-green transition-all font-bold text-xs tracking-widest uppercase"
                   >
@@ -226,11 +231,12 @@ export default function Home() {
               <h1 className="text-7xl md:text-9xl font-serif font-bold gold-gradient mb-20 leading-tight">Bizimlə <br /> Əlaqə</h1>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {[
-                  { icon: MapPin, title: "Ünvan", content: "Bakı, Bakıxanov qəsəbəsi, Sülh küçəsi 44" },
-                  { icon: PhoneIcon, title: "Telefon", content: "+994 50 123 45 67" },
-                  { icon: Mail, title: "E-poçt", content: "info@quzetti.az" }
-                ].map((item, i) => (
+                {([
+                  { icon: MapPin, title: "Ünvan", content: contact.address.full },
+                  { icon: PhoneIcon, title: "Telefon", content: contact.phoneDisplay, href: `tel:${contact.phoneTel}` },
+                  { icon: Mail, title: "E-poçt", content: contact.email, href: `mailto:${contact.email}` },
+                  { icon: Clock, title: "İş saatları", content: contact.hours.display },
+                ] as Array<{ icon: typeof MapPin; title: string; content: string; href?: string }>).map((item, i) => (
                   <motion.div
                     key={i}
                     initial={{ opacity: 0, y: 20 }}
@@ -242,7 +248,11 @@ export default function Home() {
                       <item.icon className="text-quzetti-gold" size={28} />
                     </div>
                     <h3 className="text-quzetti-gold font-serif text-2xl mb-4">{item.title}</h3>
-                    <p className="text-white/60 text-lg">{item.content}</p>
+                    {item.href ? (
+                      <a href={item.href} className="text-white/60 text-lg hover:text-quzetti-gold transition-colors">{item.content}</a>
+                    ) : (
+                      <p className="text-white/60 text-lg">{item.content}</p>
+                    )}
                   </motion.div>
                 ))}
               </div>
@@ -268,14 +278,20 @@ export default function Home() {
               <h3 className="text-quzetti-gold font-serif font-bold text-xl uppercase tracking-widest">Əlaqə</h3>
               <div className="space-y-4">
                 <p className="text-white/60 text-sm leading-loose">
-                  Bakıxanov qəsəbəsi, <br />
-                  Bakı, Azərbaycan
+                  {contact.address.full}
                 </p>
-                <a href="tel:+994506160405" className="flex items-center gap-3 text-white/40 hover:text-quzetti-gold transition-colors group">
+                <p className="text-white/40 text-sm">{contact.hours.display}</p>
+                <a href={`tel:${contact.phoneTel}`} className="flex items-center gap-3 text-white/40 hover:text-quzetti-gold transition-colors group">
                   <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center group-hover:border-quzetti-gold/30 transition-colors">
                     <PhoneIcon size={14} className="text-quzetti-gold" />
                   </div>
-                  <span className="text-sm font-bold tracking-widest">+994 50 616 04 05</span>
+                  <span className="text-sm font-bold tracking-widest">{contact.phoneDisplay}</span>
+                </a>
+                <a href={`mailto:${contact.email}`} className="flex items-center gap-3 text-white/40 hover:text-quzetti-gold transition-colors group">
+                  <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center group-hover:border-quzetti-gold/30 transition-colors">
+                    <Mail size={14} className="text-quzetti-gold" />
+                  </div>
+                  <span className="text-sm font-bold tracking-widest">{contact.email}</span>
                 </a>
               </div>
             </div>
