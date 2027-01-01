@@ -4,6 +4,9 @@ import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { useState, useRef } from 'react';
 import { Calendar, Users, Clock, Send, CheckCircle2, Phone, User } from 'lucide-react';
 import Image from 'next/image';
+import { GUEST_OPTIONS, todayInBaku, type ReservationFieldErrors } from '@/lib/reservations';
+
+const emptyForm = { name: '', phone: '', date: '', guests: '2', time: '' };
 
 export default function Reservation() {
     const containerRef = useRef<HTMLElement>(null);
@@ -14,18 +17,42 @@ export default function Reservation() {
 
     const y = useTransform(scrollYProgress, [0, 1], ["-20%", "20%"]);
 
-    const [formData, setFormData] = useState({ name: '', phone: '', date: '', guests: '2', time: '' });
+    const [formData, setFormData] = useState(emptyForm);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<ReservationFieldErrors>({});
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
-        // Simulate API call
-        setTimeout(() => {
-            setIsSubmitting(false);
+        setError(null);
+        setFieldErrors({});
+
+        try {
+            const response = await fetch('/api/reservations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData),
+            });
+
+            const payload = await response.json().catch(() => null) as
+                | { ok?: boolean; error?: string; errors?: ReservationFieldErrors }
+                | null;
+
+            if (!response.ok || !payload?.ok) {
+                setFieldErrors(payload?.errors ?? {});
+                setError(payload?.error ?? 'Rezervasiya göndərilmədi. Yenidən cəhd edin.');
+                return;
+            }
+
             setIsSuccess(true);
-        }, 2000);
+            setFormData(emptyForm);
+        } catch {
+            setError('Şəbəkə xətası. İnternet bağlantısını yoxlayıb yenidən cəhd edin.');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -81,12 +108,15 @@ export default function Reservation() {
                                         <input
                                             required
                                             type="text"
+                                            name="name"
+                                            autoComplete="name"
                                             placeholder="Adınız və Soyadınız"
                                             value={formData.name}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                             className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
                                         />
                                     </div>
+                                    {fieldErrors.name && <p className="text-red-300 text-xs">{fieldErrors.name}</p>}
                                 </div>
 
                                 <div className="space-y-2">
@@ -96,12 +126,15 @@ export default function Reservation() {
                                         <input
                                             required
                                             type="tel"
+                                            name="phone"
+                                            autoComplete="tel"
                                             placeholder="+994 (__) ___-__-__"
                                             value={formData.phone}
                                             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                             className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
                                         />
                                     </div>
+                                    {fieldErrors.phone && <p className="text-red-300 text-xs">{fieldErrors.phone}</p>}
                                 </div>
 
                                 <div className="space-y-2">
@@ -111,22 +144,34 @@ export default function Reservation() {
                                         <input
                                             required
                                             type="date"
+                                            name="date"
+                                            min={todayInBaku()}
+                                            value={formData.date}
+                                            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                                             className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
                                         />
                                     </div>
+                                    {fieldErrors.date && <p className="text-red-300 text-xs">{fieldErrors.date}</p>}
                                 </div>
 
                                 <div className="space-y-2">
                                     <label className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Qonaq Sayı</label>
                                     <div className="relative">
                                         <Users className="absolute left-6 top-1/2 -translate-y-1/2 text-quzetti-gold/50" size={18} />
-                                        <select className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors appearance-none">
-                                            <option className="bg-quzetti-green">2 Nəfərlik</option>
-                                            <option className="bg-quzetti-green">4 Nəfərlik</option>
-                                            <option className="bg-quzetti-green">6 Nəfərlik</option>
-                                            <option className="bg-quzetti-green">VİP Zal (10+)</option>
+                                        <select
+                                            name="guests"
+                                            value={formData.guests}
+                                            onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
+                                            className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors appearance-none"
+                                        >
+                                            {GUEST_OPTIONS.map((option) => (
+                                                <option key={option.value} className="bg-quzetti-green" value={option.value}>
+                                                    {option.label}
+                                                </option>
+                                            ))}
                                         </select>
                                     </div>
+                                    {fieldErrors.guests && <p className="text-red-300 text-xs">{fieldErrors.guests}</p>}
                                 </div>
 
                                 <div className="space-y-2">
@@ -136,9 +181,15 @@ export default function Reservation() {
                                         <input
                                             required
                                             type="time"
+                                            name="time"
+                                            min="09:00"
+                                            max="23:59"
+                                            value={formData.time}
+                                            onChange={(e) => setFormData({ ...formData, time: e.target.value })}
                                             className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
                                         />
                                     </div>
+                                    {fieldErrors.time && <p className="text-red-300 text-xs">{fieldErrors.time}</p>}
                                 </div>
 
                                 <div className="flex items-end">
@@ -158,6 +209,12 @@ export default function Reservation() {
                                         )}
                                     </motion.button>
                                 </div>
+
+                                {error && (
+                                    <p className="md:col-span-2 text-red-300 text-sm" role="alert">
+                                        {error}
+                                    </p>
+                                )}
                             </motion.form>
                         ) : (
                             <motion.div
@@ -178,9 +235,13 @@ export default function Reservation() {
                                     </div>
                                 </div>
                                 <h3 className="text-3xl font-serif font-bold text-white mb-4">Müraciətiniz Qəbul Olundu!</h3>
-                                <p className="text-white/60 mb-8">Tezliklə menecerimiz sizinlə əlaqə saxlayacaq.</p>
+                                <p className="text-white/60 mb-8">Rezervasiya sorğunuz qeydə alındı. Təsdiq üçün restoran sizinlə əlaqə saxlaya bilər.</p>
                                 <button
-                                    onClick={() => setIsSuccess(false)}
+                                    onClick={() => {
+                                        setIsSuccess(false);
+                                        setError(null);
+                                        setFieldErrors({});
+                                    }}
                                     className="px-8 py-3 border border-quzetti-gold text-quzetti-gold rounded-lg hover:bg-quzetti-gold hover:text-quzetti-green transition-all"
                                 >
                                     Yeni Rezervasiya
