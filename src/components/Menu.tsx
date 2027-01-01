@@ -217,7 +217,6 @@ export default function Menu() {
                 <DishExplorer
                     selected={openDish}
                     fallbackImage={menuItems.find(item => item.name === openDish)?.image ?? ""}
-                    onSelect={setOpenDish}
                     onClose={() => setOpenDish(null)}
                 />
             )}

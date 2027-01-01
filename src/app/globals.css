@@ -90,6 +90,11 @@ h4,
   border-radius: 4px;
 }
 
+dialog::backdrop {
+  background: rgb(8 6 4 / 0.72);
+  backdrop-filter: blur(8px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
