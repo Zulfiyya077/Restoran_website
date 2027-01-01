@@ -40,8 +40,8 @@ function heroRect(): Box | null {
 }
 
 function fadeOutsideHero(hero: Box | null, y: number, base: number) {
-  if (!hero) return base * 0.35;
-  if (y < hero.y || y > hero.y + hero.h) return base * 0.32;
+  if (!hero) return base * 0.85;
+  if (y < hero.y || y > hero.y + hero.h) return base * 0.82;
   return base;
 }
 
@@ -85,11 +85,11 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
   if (season === "yay") {
     return {
       x: random() * w,
-      y: h * (0.28 + random() * 0.42),
+      y: fromTop ? -40 - random() * 80 : random() * h,
       z,
       size: 13 + random() * 7,
       vx: 0.18 + random() * 0.22,
-      vy: (random() - 0.5) * 0.12,
+      vy: 0.12 + random() * 0.22,
       rot: (random() - 0.5) * 0.25,
       spin: (random() - 0.5) * 0.01,
       phase: random() * Math.PI * 2,
@@ -359,10 +359,10 @@ function drawIceCream(ctx: CanvasRenderingContext2D, p: Particle) {
   ctx.restore();
 }
 
-function drawSmallSun(ctx: CanvasRenderingContext2D, hero: Box, t: number) {
-  const r = Math.min(20, hero.w * 0.024);
-  const cx = hero.x + hero.w - r * 3.4 - 28;
-  const cy = hero.y + 132;
+function drawSmallSun(ctx: CanvasRenderingContext2D, width: number, t: number) {
+  const r = Math.min(20, width * 0.024);
+  const cx = width - r * 3.4 - 28;
+  const cy = 120;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(t * 0.00015);
@@ -483,7 +483,7 @@ function countFor(season: Season, small: boolean): number {
     season === "payiz" ? 110 :
     season === "qis" ? 95 :
     season === "yaz" ? 28 :
-    14;
+    18;
   return small ? Math.round(n * 0.65) : n;
 }
 
@@ -541,14 +541,11 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
     ctx.clearRect(0, 0, width, height);
 
     const hero = heroRect();
-    const clipYay = season === "yay" && hero && hero.h > 80;
-    if (clipYay && hero) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(hero.x, hero.y + 88, hero.w, Math.max(1, hero.h - 88));
-      ctx.clip();
-      drawSmallSun(ctx, hero, frame);
-      drawSmallWaves(ctx, hero, frame);
+    if (season === "yay") {
+      drawSmallSun(ctx, width, frame);
+      if (hero && hero.y + hero.h > 40 && hero.y < height) {
+        drawSmallWaves(ctx, hero, frame);
+      }
     }
 
     for (const p of particles) {
@@ -566,16 +563,15 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
           p.x += (p.vx + Math.sin(p.phase) * 0.9) * dt;
           p.y += (p.vy + Math.cos(p.phase * 0.7) * 0.45) * dt;
           if (p.x > width + 40) p.x = -30;
-          if (p.y > height * 0.85) p.vy *= -1;
-          if (p.y < 60) p.vy = Math.abs(p.vy);
+          if (p.x < -40) p.x = width + 20;
+          if (p.y > height + 40) p.y = -30;
+          if (p.y < -40) p.y = height + 20;
           p.alpha = fadeOutsideHero(hero, p.y, 0.95);
           drawButterfly(ctx, p, frame);
         } else if (p.kind === 3) {
           p.x += (p.vx + Math.sin(p.phase) * 0.15) * dt;
           p.y += p.vy * dt;
-          if (p.x < -30) p.x = width + 20;
-          if (p.x > width + 30) p.x = -20;
-          if (p.y > height + 40 || p.y < -40) Object.assign(p, spawn(season, width, height, random, true));
+          wrap(p, width, height, season, random);
           p.alpha = fadeOutsideHero(hero, p.y, 0.95);
           drawFlower(ctx, p, frame);
         } else {
@@ -589,20 +585,10 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
       } else if (season === "yay") {
         p.phase += 0.012 * dt;
         p.x += (p.vx + Math.sin(p.phase) * 0.2) * dt;
-        p.y += (p.vy + Math.cos(p.phase) * 0.25) * dt;
+        p.y += (p.vy + Math.cos(p.phase) * 0.18) * dt;
         p.rot += p.spin * dt;
-        const topBound = hero ? hero.y + 110 : 110;
-        const botBound = hero ? hero.y + hero.h - 78 : height - 78;
-        if (p.x > width + 30) p.x = -24;
-        if (p.x < -30) p.x = width + 20;
-        if (p.y < topBound) {
-          p.y = topBound;
-          p.vy = Math.abs(p.vy);
-        }
-        if (p.y > botBound) {
-          p.y = botBound;
-          p.vy = -Math.abs(p.vy);
-        }
+        wrap(p, width, height, season, random);
+        if (p.y < 88) p.y = 88;
         p.alpha = fadeOutsideHero(hero, p.y, 0.92);
         drawIceCream(ctx, p);
       } else {
@@ -620,7 +606,6 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
         }
       }
     }
-    if (clipYay) ctx.restore();
   };
 
   resize();
