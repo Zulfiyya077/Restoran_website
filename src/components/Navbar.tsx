@@ -24,7 +24,7 @@ export default function Navbar() {
         { name: 'Ana Səhifə', href: '/' },
         { name: 'Menyu', href: '/#menu' },
         { name: 'Haqqımızda', href: '/#about' },
-        { name: 'Əlaqə', href: '/elaqe' },
+        { name: 'Əlaqə', href: '/#contact' },
     ];
 
     const closeMobileMenu = () => setIsMobileMenuOpen(false);

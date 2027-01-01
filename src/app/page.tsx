@@ -1,6 +1,7 @@
 import * as motion from 'framer-motion/client';
 import Image from 'next/image';
 import Link from 'next/link';
+import Contact from "@/components/Contact";
 import Hero from "@/components/Hero";
 import Menu from "@/components/Menu";
 import Reservation from "@/components/Reservation";
@@ -110,6 +111,8 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      <Contact />
     </>
   );
 }
