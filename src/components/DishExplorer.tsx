@@ -27,7 +27,6 @@ type View = {
 type Props = {
     selected: string;
     fallbackImage: string;
-    onSelect: (dish: string) => void;
     onClose: () => void;
 };
 
@@ -50,7 +49,7 @@ async function loadDish(dish: string) {
     }));
 }
 
-export default function DishExplorer({ selected, fallbackImage, onSelect, onClose }: Props) {
+export default function DishExplorer({ selected, fallbackImage, onClose }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [view, setView] = useState<View | null>(null);
 
@@ -59,7 +58,14 @@ export default function DishExplorer({ selected, fallbackImage, onSelect, onClos
         const { overflow } = document.body.style;
         document.body.style.overflow = 'hidden';
         if (!dialog?.open) dialog?.showModal();
-        return () => { document.body.style.overflow = overflow; };
+        const closeOnBackdrop = (event: MouseEvent) => {
+            if (event.target === dialog) dialog.close();
+        };
+        dialog?.addEventListener('click', closeOnBackdrop);
+        return () => {
+            document.body.style.overflow = overflow;
+            dialog?.removeEventListener('click', closeOnBackdrop);
+        };
     }, []);
 
     useEffect(() => {
@@ -83,9 +89,10 @@ export default function DishExplorer({ selected, fallbackImage, onSelect, onClos
             ref={dialogRef}
             onClose={onClose}
             aria-labelledby="dish-explorer-title"
-            className="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none overflow-y-auto overflow-x-hidden overscroll-contain bg-[#14110e] bg-[radial-gradient(60%_50%_at_50%_55%,#3a322a,#14110e)] text-white transition-opacity duration-300 starting:opacity-0"
+            aria-modal="true"
+            className="m-auto w-[min(96vw,72rem)] max-h-[92dvh] max-w-none overflow-hidden rounded-[1.75rem] border border-quzetti-gold/20 bg-[#14110e] bg-[radial-gradient(60%_50%_at_50%_55%,#3a322a,#14110e)] p-0 text-white shadow-[0_30px_80px_rgba(0,0,0,0.55)] open:flex open:flex-col"
         >
-            <div className="relative flex min-h-full flex-col landscape:min-h-[max(100%,320px)]">
+            <div className="relative flex max-h-[92dvh] min-h-[min(88dvh,52rem)] flex-col">
                 <button
                     type="button"
                     onClick={() => dialogRef.current?.close()}
@@ -95,32 +102,14 @@ export default function DishExplorer({ selected, fallbackImage, onSelect, onClos
                     <X size={20} aria-hidden />
                 </button>
 
-                <header className="relative z-10 px-4 pt-4 sm:px-8 landscape:pointer-events-none landscape:absolute landscape:left-0 landscape:top-0 lg:landscape:px-12 lg:landscape:pt-8">
-                    <h2 id="dish-explorer-title" className="pr-14 font-serif text-[clamp(1.4rem,min(5.2vh,6.5vw),2.6rem)] font-semibold leading-tight text-quzetti-gold-light landscape:pr-0">
+                <header className="relative z-10 px-5 pt-5 sm:px-8 sm:pt-6">
+                    <h2 id="dish-explorer-title" className="pr-14 font-serif text-[clamp(1.4rem,min(5.2vh,6.5vw),2.4rem)] font-semibold leading-tight text-quzetti-gold-light">
                         {selected}
                     </h2>
                     <p className="text-xs text-white/60 lg:text-sm">Demo: şəkil və tərkib nümunədir</p>
-                    <div role="group" aria-label="Yemək seçimi" className="mt-3 flex flex-wrap gap-1.5 landscape:w-fit landscape:flex-col landscape:gap-1 lg:landscape:mt-6 lg:landscape:gap-2.5">
-                        {Object.keys(dishLayers).map((dish) => (
-                            <button
-                                key={dish}
-                                type="button"
-                                aria-pressed={dish === selected}
-                                onClick={() => onSelect(dish)}
-                                className={cn(
-                                    "pointer-events-auto min-h-11 whitespace-nowrap rounded-full border px-2.5 text-xs transition-colors min-[380px]:px-3 sm:px-5 sm:text-sm lg:text-base landscape:text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quzetti-gold-light",
-                                    dish === selected
-                                        ? "border-quzetti-gold bg-quzetti-gold text-[#1d2b27]"
-                                        : "border-quzetti-gold/30 text-white/75 hover:border-quzetti-gold hover:text-white"
-                                )}
-                            >
-                                {dish}
-                            </button>
-                        ))}
-                    </div>
                 </header>
 
-                <div className="relative mt-4 min-h-[390px] flex-1 landscape:absolute landscape:mt-0 landscape:inset-x-0 landscape:inset-y-5 landscape:min-h-0">
+                <div className="relative min-h-[320px] flex-1">
                     <AnimatePresence>
                         {view && layers && (
                             <motion.div
@@ -140,8 +129,8 @@ export default function DishExplorer({ selected, fallbackImage, onSelect, onClos
                     {!view && <LoaderCircle aria-hidden className="absolute left-1/2 top-1/2 -ml-5 size-10 animate-spin text-quzetti-gold" />}
                 </div>
 
-                <footer className="relative z-10 flex items-center justify-between gap-4 px-4 pb-4 sm:px-8 landscape:pointer-events-none landscape:absolute landscape:inset-x-0 landscape:bottom-0 landscape:items-end lg:landscape:px-12 lg:landscape:pb-8">
-                    <p aria-live="polite" className="min-h-[3.75rem] content-center text-sm leading-snug text-white/80 lg:text-base landscape:min-h-0 landscape:max-w-[23vw]">
+                <footer className="relative z-10 flex items-center justify-between gap-4 px-5 pb-5 sm:px-8 sm:pb-6">
+                    <p aria-live="polite" className="min-h-12 content-center text-sm leading-snug text-white/80 lg:text-base">
                         {loading ? "Yüklənir…" : activeLayer ? (
                             <>
                                 <strong className="block font-semibold text-quzetti-gold">{activeLayer.name}</strong>
@@ -155,7 +144,7 @@ export default function DishExplorer({ selected, fallbackImage, onSelect, onClos
                         <button
                             type="button"
                             onClick={toggle}
-                            className="pointer-events-auto min-h-12 min-w-24 shrink-0 rounded-full bg-quzetti-gold px-6 font-medium text-[#1d2b27] transition-colors hover:bg-quzetti-gold-light focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-quzetti-gold-light"
+                            className="min-h-12 min-w-24 shrink-0 rounded-full bg-quzetti-gold px-6 font-medium text-[#1d2b27] transition-colors hover:bg-quzetti-gold-light focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-quzetti-gold-light"
                         >
                             {view.exploded ? "Yığ" : "Ayır"}
                         </button>
