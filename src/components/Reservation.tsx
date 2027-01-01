@@ -2,9 +2,10 @@
 
 import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { useState, useRef } from 'react';
-import { Calendar, Users, Clock, Send, CheckCircle2, Phone, User, Minus, Plus } from 'lucide-react';
+import { Users, Send, CheckCircle2, Phone, User, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
-import { GUEST_PRESETS, MAX_GUESTS, MIN_GUESTS, todayInBaku, type ReservationFieldErrors } from '@/lib/reservations';
+import { GUEST_PRESETS, MAX_GUESTS, MIN_GUESTS, type ReservationFieldErrors } from '@/lib/reservations';
+import { DatePicker, TimePicker } from '@/components/ReservationPickers';
 import { cn } from '@/lib/utils';
 
 const fieldClass =
@@ -61,7 +62,7 @@ export default function Reservation() {
     };
 
     return (
-        <section ref={containerRef} id="reservation" className="relative py-16 md:py-32 px-6 md:px-12 bg-quzetti-green overflow-hidden">
+        <section ref={containerRef} id="reservation" className="relative overflow-x-hidden py-16 md:py-32 px-6 md:px-12 bg-quzetti-green">
             {/* Parallax Background Reveal */}
             <div className="absolute inset-0 z-0">
                 <motion.div style={reduceMotion ? undefined : { y }} className="absolute inset-0 h-[120%] -top-[10%]">
@@ -151,42 +152,26 @@ export default function Reservation() {
 
                                 <div className="space-y-2">
                                     <label htmlFor="reservation-date" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Tarix</label>
-                                    <div className="relative">
-                                        <Calendar className="absolute left-6 top-1/2 -translate-y-1/2 text-quzetti-gold/50" size={18} />
-                                        <input
-                                            id="reservation-date"
-                                            required
-                                            type="date"
-                                            name="date"
-                                            aria-invalid={!!fieldErrors.date}
-                                            aria-describedby={fieldErrors.date ? 'reservation-date-error' : undefined}
-                                            min={todayInBaku()}
-                                            value={formData.date}
-                                            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                                            className={`scheme-dark ${fieldClass}`}
-                                        />
-                                    </div>
+                                    <DatePicker
+                                        id="reservation-date"
+                                        value={formData.date}
+                                        invalid={!!fieldErrors.date}
+                                        describedBy={fieldErrors.date ? 'reservation-date-error' : undefined}
+                                        onChange={(date) => setFormData({ ...formData, date, time: '' })}
+                                    />
                                     {fieldErrors.date && <p id="reservation-date-error" className="text-red-300 text-xs">{fieldErrors.date}</p>}
                                 </div>
 
                                 <div className="space-y-2">
                                     <label htmlFor="reservation-time" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Saat</label>
-                                    <div className="relative">
-                                        <Clock className="absolute left-6 top-1/2 -translate-y-1/2 text-quzetti-gold/50" size={18} />
-                                        <input
-                                            id="reservation-time"
-                                            required
-                                            type="time"
-                                            name="time"
-                                            aria-invalid={!!fieldErrors.time}
-                                            aria-describedby={fieldErrors.time ? 'reservation-time-error' : undefined}
-                                            min="09:00"
-                                            max="23:59"
-                                            value={formData.time}
-                                            onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                                            className={`scheme-dark ${fieldClass}`}
-                                        />
-                                    </div>
+                                    <TimePicker
+                                        id="reservation-time"
+                                        date={formData.date}
+                                        value={formData.time}
+                                        invalid={!!fieldErrors.time}
+                                        describedBy={fieldErrors.time ? 'reservation-time-error' : undefined}
+                                        onChange={(time) => setFormData({ ...formData, time })}
+                                    />
                                     {fieldErrors.time && <p id="reservation-time-error" className="text-red-300 text-xs">{fieldErrors.time}</p>}
                                 </div>
 
@@ -257,7 +242,6 @@ export default function Reservation() {
                                                 <Plus size={16} />
                                             </button>
                                         </div>
-                                        <span className="text-sm text-white/50">nəfər, və ya əl ilə yazın</span>
                                     </div>
                                     {fieldErrors.guests && <p id="reservation-guests-error" className="text-red-300 text-xs">{fieldErrors.guests}</p>}
                                 </div>
