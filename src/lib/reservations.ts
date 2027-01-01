@@ -1,0 +1,123 @@
+export const GUEST_OPTIONS = [
+  { value: "2", label: "2 Nəfərlik" },
+  { value: "4", label: "4 Nəfərlik" },
+  { value: "6", label: "6 Nəfərlik" },
+  { value: "10+", label: "VİP Zal (10+)" },
+] as const;
+
+export type GuestValue = (typeof GUEST_OPTIONS)[number]["value"];
+
+export type ReservationInput = {
+  name: string;
+  phone: string;
+  date: string;
+  guests: string;
+  time: string;
+};
+
+export type ReservationRecord = ReservationInput & {
+  id: string;
+  createdAt: string;
+};
+
+export type ReservationFieldErrors = Partial<Record<keyof ReservationInput, string>>;
+
+const GUEST_VALUES = new Set<string>(GUEST_OPTIONS.map((option) => option.value));
+
+export function todayInBaku(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Baku",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export function normalizeAzPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+
+  let national = digits;
+  if (national.startsWith("994") && national.length === 12) {
+    national = national.slice(3);
+  } else if (national.startsWith("0") && national.length === 10) {
+    national = national.slice(1);
+  }
+
+  if (!/^[1-9]\d{8}$/.test(national)) {
+    return null;
+  }
+
+  return `+994${national}`;
+}
+
+function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isTime(value: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+export function validateReservation(
+  input: Partial<ReservationInput>,
+): { ok: true; value: ReservationInput } | { ok: false; errors: ReservationFieldErrors; error: string } {
+  const errors: ReservationFieldErrors = {};
+
+  const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
+  if (name.length < 2 || name.length > 80) {
+    errors.name = "Ad və soyad 2–80 simvol olmalıdır.";
+  }
+
+  const phoneRaw = typeof input.phone === "string" ? input.phone.trim() : "";
+  const phone = normalizeAzPhone(phoneRaw);
+  if (!phone) {
+    errors.phone = "Düzgün Azərbaycan mobil nömrəsi daxil edin.";
+  }
+
+  const date = typeof input.date === "string" ? input.date.trim() : "";
+  if (!isIsoDate(date)) {
+    errors.date = "Tarix düzgün formatda deyil.";
+  } else if (date < todayInBaku()) {
+    errors.date = "Keçmiş tarix seçmək olmaz.";
+  }
+
+  const guests = typeof input.guests === "string" ? input.guests.trim() : "";
+  if (!GUEST_VALUES.has(guests)) {
+    errors.guests = "Qonaq sayını seçin.";
+  }
+
+  const time = typeof input.time === "string" ? input.time.trim() : "";
+  if (!isTime(time)) {
+    errors.time = "Saat düzgün formatda deyil.";
+  } else if (time < "09:00" || time > "23:59") {
+    errors.time = "Rezervasiya saatı 09:00–23:59 aralığında olmalıdır.";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return {
+      ok: false,
+      errors,
+      error: "Formada səhv var. Zəhmət olmasa sahələri yoxlayın.",
+    };
+  }
+
+  return {
+    ok: true,
+    value: {
+      name,
+      phone: phone as string,
+      date,
+      guests,
+      time,
+    },
+  };
+}

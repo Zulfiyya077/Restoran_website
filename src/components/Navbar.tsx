@@ -8,9 +8,10 @@ import Logo from './Logo';
 
 interface NavbarProps {
     onNavClick?: () => void;
+    onContactClick?: () => void;
 }
 
-export default function Navbar({ onNavClick }: NavbarProps) {
+export default function Navbar({ onNavClick, onContactClick }: NavbarProps) {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -26,11 +27,18 @@ export default function Navbar({ onNavClick }: NavbarProps) {
         { name: 'Ana Səhifə', href: '#' },
         { name: 'Menyu', href: '#menu' },
         { name: 'Haqqımızda', href: '#about' },
+        { name: 'Əlaqə', href: '#contact' },
     ];
 
     const handleLinkClick = (e: React.MouseEvent, href: string) => {
         if (href.startsWith('#')) {
             e.preventDefault();
+        }
+
+        if (href === '#contact' && onContactClick) {
+            onContactClick();
+            setIsMobileMenuOpen(false);
+            return;
         }
 
         if (onNavClick) onNavClick();

@@ -91,7 +91,7 @@ export default function Menu() {
 
                 {/* Categories */}
                 <div className="flex flex-wrap justify-center gap-3 mb-16">
-                    {categories.map((cat, idx) => (
+                    {categories.map((cat) => (
                         <button
                             key={cat}
                             onClick={() => {
@@ -115,10 +115,7 @@ export default function Menu() {
                     className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
                 >
                     <AnimatePresence>
-                        {itemsToDisplay.map((item, idx) => {
-                            const rowIndex = Math.floor(idx / 3);
-                            const xOffset = rowIndex % 2 === 0 ? 100 : -100;
-
+                        {itemsToDisplay.map((item) => {
                             return (
                                 <motion.div
                                     key={item.name}

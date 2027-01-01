@@ -1,3 +1,7 @@
+Quzetti restaurant website (Next.js). Node.js 22 or newer is required.
+
+Reservations are saved by `POST /api/reservations` to `data/reservations.json`. Email or SMS notifications are not configured yet; a production database and mail/SMS credentials are still needed.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
