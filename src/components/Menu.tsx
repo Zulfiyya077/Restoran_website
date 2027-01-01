@@ -8,11 +8,12 @@ import Image from 'next/image';
 import { ChevronRight, ArrowRight } from 'lucide-react';
 import { dishLayers } from '@/lib/dish-layers';
 import { useT } from '@/components/LanguageProvider';
+import DrinkFX, { type DrinkFXKind } from '@/components/DrinkFX';
 
 const DishExplorer = dynamic(() => import('@/components/DishExplorer'), { ssr: false });
 
 const categories = [
-    "Bütün", "Başlanğıc", "Şorbalar", "Salatlar", "Kabablar", "Əsas yeməklər", "Suşi", "Desert", "Bar"
+    "Bütün", "Başlanğıc", "Şorbalar", "Salatlar", "Kabablar", "Əsas yeməklər", "Suşi", "Desert", "İçkilər"
 ] as const;
 
 const categoryKey = {
@@ -24,10 +25,18 @@ const categoryKey = {
     "Əsas yeməklər": "mains",
     "Suşi": "sushi",
     "Desert": "dessert",
-    "Bar": "bar",
+    "İçkilər": "drinks",
 } as const;
 
-const menuItems = [
+type MenuItem = {
+    name: string;
+    price?: string;
+    category: Exclude<(typeof categories)[number], "Bütün">;
+    image: string;
+    fx?: DrinkFXKind;
+};
+
+const menuItems: MenuItem[] = [
     // Demo: qatlara ayrılan yeməklər (src/lib/dish-layers.ts)
     { name: "Quzu tikə kabab", price: "10.50", category: "Kabablar", image: "/images/menu/layers/kebab/card.webp" },
     { name: "Hamburger", category: "Əsas yeməklər", image: "/images/menu/layers/hamburger/card.webp" },
@@ -77,11 +86,15 @@ const menuItems = [
     { name: "Apple cobbler", price: "8.90", category: "Desert", image: "/images/menu/dessert.png" },
     { name: "Şokolad Vulkan", price: "9.50", category: "Desert", image: "/images/menu/dessert.png" },
 
-    // Bar
-    { name: "Bananlı Milkshake", price: "6.50", category: "Bar", image: "/images/menu/dessert.png" },
-    { name: "Manqo-Marakuya Limonad", price: "5.90", category: "Bar", image: "/images/menu/dessert.png" },
-    { name: "Manqo-banan Smuzi", price: "6.50", category: "Bar", image: "/images/menu/dessert.png" },
-    { name: "Çay armudu stəkanda", price: "2.00", category: "Bar", image: "/images/menu/dessert.png" },
+    // İçkilər
+    { name: "Maxito", price: "6.50", category: "İçkilər", image: "/images/menu/drinks/maxito.jpg", fx: "maxito" },
+    { name: "Kola", price: "3.00", category: "İçkilər", image: "/images/menu/drinks/kola.jpg", fx: "cola" },
+    { name: "Çay armudu stəkanda", price: "2.00", category: "İçkilər", image: "/images/menu/drinks/cay.jpg", fx: "tea" },
+    { name: "Ayran", price: "2.50", category: "İçkilər", image: "/images/menu/drinks/ayran.jpg", fx: "foam" },
+    { name: "Ev limonadı", price: "5.00", category: "İçkilər", image: "/images/menu/drinks/limonad.jpg", fx: "sparkle" },
+    { name: "Manqo-Marakuya Limonad", price: "5.90", category: "İçkilər", image: "/images/menu/drinks/limonad.jpg", fx: "sparkle" },
+    { name: "Bananlı Milkshake", price: "6.50", category: "İçkilər", image: "/images/menu/dessert.png", fx: "foam" },
+    { name: "Manqo-banan Smuzi", price: "6.50", category: "İçkilər", image: "/images/menu/dessert.png", fx: "foam" },
 ];
 
 export default function Menu() {
@@ -94,8 +107,9 @@ export default function Menu() {
         ? menuItems
         : menuItems.filter(item => item.category === activeCategory);
 
-    // Initial view shows only featured items (first 6) if not expanded
-    const itemsToDisplay = showFullMenu ? filteredItems : filteredItems.slice(0, 6);
+    const itemsToDisplay = showFullMenu || activeCategory === "İçkilər"
+        ? filteredItems
+        : filteredItems.slice(0, 6);
 
     return (
         <section id="menu" className="py-24 px-6 md:px-12 bg-quzetti-green min-h-screen relative">
@@ -168,6 +182,7 @@ export default function Menu() {
                                             sizes="(min-width: 1280px) 405px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                                             className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out"
                                         />
+                                        <DrinkFX kind={item.fx} />
                                         <div className="absolute inset-0 bg-gradient-to-t from-quzetti-green via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity" />
                                         <div className="absolute top-4 right-6">
                                             <div className="bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1 rounded-full text-[10px] text-quzetti-gold font-bold uppercase tracking-widest">
@@ -191,7 +206,7 @@ export default function Menu() {
                                         </div>
                                         <div className="w-full h-px bg-white/5 mb-6 group-hover:bg-quzetti-gold/20 transition-colors" />
                                         <p className="text-white/40 text-sm leading-relaxed flex-grow italic group-hover:text-white/60 transition-colors">
-                                            {t('menu.blurb')}
+                                            {t(item.category === "İçkilər" ? "menu.drinkBlurb" : "menu.blurb")}
                                         </p>
 
                                         {!canExplore && (
@@ -212,7 +227,7 @@ export default function Menu() {
                     </AnimatePresence>
                 </motion.div>
 
-                {!showFullMenu && filteredItems.length > 6 && (
+                {!showFullMenu && activeCategory !== "İçkilər" && filteredItems.length > 6 && (
                     <div className="mt-20 text-center">
                         <motion.button
                             whileHover={{ scale: 1.05 }}

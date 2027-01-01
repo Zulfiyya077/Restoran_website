@@ -17,6 +17,7 @@ const az = {
     openMenu: "Menyunu aç",
     closeMenu: "Menyunu bağla",
     homeAria: "Quzetti – ana səhifə",
+    language: "Dil",
   },
   hero: {
     title: "Quzetti – Bakıda ənənəvi və müasir mətbəx restoranı",
@@ -47,7 +48,9 @@ const az = {
       sushi: "Suşi",
       dessert: "Desert",
       bar: "Bar",
+      drinks: "İçkilər",
     },
+    drinkBlurb: "Süfrəyə yaraşan sərin və isti içkilər — çay, kola, Maxito və daha çoxu.",
   },
   reserve: {
     title: "Masa rezerv edin",
@@ -173,6 +176,7 @@ const ru: typeof az = {
     openMenu: "Открыть меню",
     closeMenu: "Закрыть меню",
     homeAria: "Quzetti – главная",
+    language: "Язык",
   },
   hero: {
     title: "Quzetti – традиционная и современная кухня в Баку",
@@ -203,7 +207,9 @@ const ru: typeof az = {
       sushi: "Суши",
       dessert: "Десерт",
       bar: "Бар",
+      drinks: "Напитки",
     },
+    drinkBlurb: "К столу: чай, кола, махито и другие прохладные и горячие напитки.",
   },
   reserve: {
     title: "Забронировать стол",
@@ -329,6 +335,7 @@ const en: typeof az = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     homeAria: "Quzetti – home",
+    language: "Language",
   },
   hero: {
     title: "Quzetti – traditional and modern cuisine in Baku",
@@ -359,7 +366,9 @@ const en: typeof az = {
       sushi: "Sushi",
       dessert: "Dessert",
       bar: "Bar",
+      drinks: "Drinks",
     },
+    drinkBlurb: "Tea, cola, Maxito and other hot and cold drinks for the table.",
   },
   reserve: {
     title: "Reserve a table",
