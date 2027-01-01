@@ -188,8 +188,12 @@ function Stage({ view, layers, onActivate, onToggle }: StageProps) {
     const half = Math.max(...layers.map((l) => l.width)) / 2;
     const units = { '--total': top + plateHalf, '--half': half, '--rise': (top - plateHalf) / 2 } as CSSProperties;
 
-    // Assembled, the dish moves to the middle of the stage and grows a little.
-    const spread = useSpread(exploded, intro ? INTRO_DELAY : 0, reduced);
+    // Separating starts with the top layer, reassembling with the bottom one.
+    const layerDelay = (i: number) => (intro ? INTRO_DELAY : 0) + STAGGER * (exploded ? layers.length - 1 - i : i);
+
+    // Assembled, the dish moves to the middle of the stage and grows a little. That move keeps
+    // step with the top layer, otherwise the layer would fly out above the stage.
+    const spread = useSpread(exploded, layerDelay(layers.length - 1), reduced);
     const lift = (top - plateHalf) / 2 - ASSEMBLED_SCALE * (assembledTop - plateHalf) / 2;
     const transform = useTransform(spread, (v) => {
         const rest = 1 - v;
@@ -226,7 +230,7 @@ function Stage({ view, layers, onActivate, onToggle }: StageProps) {
                         key={layer.name}
                         layer={layer}
                         offset={gap * (i + 1) / layer.height * 100}
-                        delay={(intro ? INTRO_DELAY : 0) + STAGGER * (exploded ? layers.length - 1 - i : i)}
+                        delay={layerDelay(i)}
                         phase={i}
                         exploded={exploded}
                         active={active === i}
@@ -239,12 +243,12 @@ function Stage({ view, layers, onActivate, onToggle }: StageProps) {
                     {layers.map((layer, i) => {
                         const isActive = active === i;
                         const centre = layer.bottom + gap * (i + 1) + layer.height * 0.52;
-                        const delay = reduced ? 0 : (intro ? INTRO_DELAY : 0) + 0.25 + STAGGER * (layers.length - 1 - i);
+                        const delay = reduced ? 0 : 0.3 + layerDelay(i);
                         return (
                             <li
                                 key={layer.name}
                                 style={{ bottom: u(centre), transitionDelay: exploded ? `${delay}s` : '0s' }}
-                                className={cn("absolute left-0 h-0 transition-[opacity,visibility] duration-300", !exploded && "invisible opacity-0 duration-150")}
+                                className={cn("absolute left-0 h-0 transition-[opacity,visibility] duration-300 starting:opacity-0", !exploded && "invisible opacity-0 duration-150")}
                             >
                                 <span
                                     aria-hidden
