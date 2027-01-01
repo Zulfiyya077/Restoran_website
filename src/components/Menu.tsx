@@ -175,15 +175,17 @@ export default function Menu() {
                                 >
                                     {/* Image Section */}
                                     <div className="relative h-64 w-full overflow-hidden">
-                                        <Image
-                                            src={item.image}
-                                            alt={item.name}
-                                            fill
-                                            sizes="(min-width: 1280px) 405px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                                            className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out"
-                                        />
-                                        <DrinkFX kind={item.fx} />
+                                        <div className={cn("absolute inset-0", item.fx === "maxito" && "quzetti-maxito-photo")}>
+                                            <Image
+                                                src={item.image}
+                                                alt={item.name}
+                                                fill
+                                                sizes="(min-width: 1280px) 405px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                                                className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out"
+                                            />
+                                        </div>
                                         <div className="absolute inset-0 bg-gradient-to-t from-quzetti-green via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity" />
+                                        <DrinkFX kind={item.fx} />
                                         <div className="absolute top-4 right-6">
                                             <div className="bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1 rounded-full text-[10px] text-quzetti-gold font-bold uppercase tracking-widest">
                                                 {t(`menu.cat.${categoryKey[item.category as keyof typeof categoryKey]}`)}
