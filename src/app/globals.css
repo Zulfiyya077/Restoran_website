@@ -117,8 +117,6 @@ dialog::backdrop {
   }
 }
 
-/* Exploded dish: layers lift straight up so the plate stays level. */
-
 @keyframes quzetti-bubble {
   0% {
     transform: translateY(0) scale(1);
@@ -147,97 +145,3 @@ dialog::backdrop {
   }
 }
 
-@keyframes quzetti-maxito-photo {
-  0%,
-  100% {
-    transform: scale(1.04) translateY(0);
-  }
-  50% {
-    transform: scale(1.12) translateY(-8px);
-  }
-}
-
-@keyframes quzetti-maxito-bubble {
-  0% {
-    transform: translateY(0) scale(0.6);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateY(-150px) scale(0.3);
-    opacity: 0;
-  }
-}
-
-@keyframes quzetti-maxito-mint {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(-8deg);
-  }
-  50% {
-    transform: translate(10px, -14px) rotate(12deg);
-  }
-}
-
-@keyframes quzetti-maxito-glint {
-  0%,
-  100% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1.4);
-  }
-}
-
-@keyframes quzetti-maxito-shimmer {
-  0%,
-  100% {
-    opacity: 0.12;
-  }
-  50% {
-    opacity: 0.32;
-  }
-}
-
-.quzetti-maxito-photo {
-  animation: quzetti-maxito-photo 5.5s ease-in-out infinite;
-}
-
-.quzetti-maxito-bubble {
-  animation-name: quzetti-maxito-bubble;
-  animation-timing-function: ease-out;
-  animation-iteration-count: infinite;
-}
-
-.quzetti-maxito-mint {
-  animation: quzetti-maxito-mint 3.6s ease-in-out infinite;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
-}
-
-.quzetti-maxito-glint {
-  animation: quzetti-maxito-glint 2.4s ease-in-out infinite;
-}
-
-.quzetti-maxito-shimmer {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(203, 178, 106, 0.08) 45%,
-    transparent 100%
-  );
-  animation: quzetti-maxito-shimmer 2.8s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quzetti-maxito-photo,
-  .quzetti-maxito-bubble,
-  .quzetti-maxito-mint,
-  .quzetti-maxito-glint,
-  .quzetti-maxito-shimmer {
-    animation: none;
-  }
-}

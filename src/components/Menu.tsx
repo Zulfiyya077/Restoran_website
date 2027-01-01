@@ -3,10 +3,8 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ChevronRight, ArrowRight } from "lucide-react";
-import { dishLayers } from "@/lib/dish-layers";
 import { useT } from "@/components/LanguageProvider";
 import DrinkFX from "@/components/DrinkFX";
 import {
@@ -17,8 +15,6 @@ import {
   type MenuCategory,
 } from "@/lib/menu";
 
-const DishExplorer = dynamic(() => import("@/components/DishExplorer"), { ssr: false });
-
 const PAGE = 9;
 
 export default function Menu() {
@@ -26,7 +22,6 @@ export default function Menu() {
   const [activeCategory, setActiveCategory] = useState<MenuCategory>("breakfast");
   const [drinkGroup, setDrinkGroup] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE);
-  const [openDish, setOpenDish] = useState<string | null>(null);
 
   const categoryItems = useMemo(
     () => dishesInCategory(activeCategory),
@@ -40,10 +35,6 @@ export default function Menu() {
 
   const itemsToDisplay = filteredItems.slice(0, visibleCount);
   const canShowMore = filteredItems.length > visibleCount;
-  const openItem = openDish
-    ? filteredItems.find((item) => item.name === openDish) ??
-      categoryItems.find((item) => item.name === openDish)
-    : undefined;
 
   const selectCategory = (cat: MenuCategory) => {
     setActiveCategory(cat);
@@ -129,31 +120,18 @@ export default function Menu() {
         <motion.div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <AnimatePresence>
             {itemsToDisplay.map((item) => {
-              const canExplore = Boolean(dishLayers[item.name]);
-              const Card = canExplore ? motion.button : motion.div;
               const badge =
                 item.category === "drinks" && item.group
                   ? item.group
                   : t(`menu.cat.${item.category}`);
               return (
-                <Card
+                <motion.div
                   key={item.id}
-                  {...(canExplore
-                    ? {
-                        type: "button" as const,
-                        "aria-haspopup": "dialog" as const,
-                        "aria-label": t("menu.inspect", { name: item.name }),
-                        onClick: () => setOpenDish(item.name),
-                      }
-                    : {})}
                   initial={{ opacity: 1, y: 0 }}
-                  className={cn(
-                    "w-full appearance-none glass rounded-[2rem] border border-quzetti-gold/10 hover:border-quzetti-gold/40 transition-all group overflow-hidden flex flex-col h-full shadow-xl text-left",
-                    canExplore && "cursor-pointer",
-                  )}
+                  className="w-full appearance-none glass rounded-[2rem] border border-quzetti-gold/10 hover:border-quzetti-gold/40 transition-all group overflow-hidden flex flex-col h-full shadow-xl text-left"
                 >
                   <div className="relative h-64 w-full overflow-hidden">
-                    <div className={cn("absolute inset-0", item.fx === "maxito" && "quzetti-maxito-photo")}>
+                    <div className="absolute inset-0">
                       <Image
                         src={item.image}
                         alt={item.name}
@@ -192,19 +170,17 @@ export default function Menu() {
                       )}
                     </p>
 
-                    {!canExplore && (
-                      <div className="mt-8 flex justify-end">
-                        <motion.div
-                          initial={{ opacity: 0, x: -10 }}
-                          whileHover={{ opacity: 1, x: 0 }}
-                          className="text-quzetti-gold flex items-center gap-2 text-[10px] font-bold tracking-[0.3em] uppercase"
-                        >
-                          {t("menu.more")} <ArrowRight size={14} />
-                        </motion.div>
-                      </div>
-                    )}
+                    <div className="mt-8 flex justify-end">
+                      <motion.div
+                        initial={{ opacity: 0, x: -10 }}
+                        whileHover={{ opacity: 1, x: 0 }}
+                        className="text-quzetti-gold flex items-center gap-2 text-[10px] font-bold tracking-[0.3em] uppercase"
+                      >
+                        {t("menu.more")} <ArrowRight size={14} />
+                      </motion.div>
+                    </div>
                   </div>
-                </Card>
+                </motion.div>
               );
             })}
           </AnimatePresence>
@@ -224,14 +200,6 @@ export default function Menu() {
           </div>
         )}
       </div>
-
-      {openDish && (
-        <DishExplorer
-          selected={openDish}
-          fallbackImage={openItem?.image ?? ""}
-          onClose={() => setOpenDish(null)}
-        />
-      )}
     </section>
   );
 }
