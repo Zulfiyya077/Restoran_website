@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import HashScroll from "@/components/HashScroll";
 import MotionProvider from "@/components/MotionProvider";
 import Navbar from "@/components/Navbar";
+import SeasonalEffects from "@/components/SeasonalEffects";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -32,6 +33,7 @@ export default function RootLayout({
         <MotionProvider>
           <Navbar />
           <HashScroll />
+          <SeasonalEffects />
           <main className="relative bg-quzetti-green min-h-screen overflow-x-hidden">{children}</main>
           <Footer />
         </MotionProvider>

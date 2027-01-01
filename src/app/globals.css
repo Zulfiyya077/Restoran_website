@@ -30,6 +30,8 @@
 }
 
 html {
+  background: var(--background);
+  overflow-x: hidden;
   /* Height of the fixed navbar, so anchor targets do not end up under it. */
   scroll-padding-top: 6rem;
 }
