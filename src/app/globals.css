@@ -110,3 +110,20 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 2.5D exploded dish: camera on the plate centre. Reduced motion drops perspective. */
+.dish-explorer-scene {
+  perspective: 1280px;
+  perspective-origin: var(--cx) calc(50cqh + var(--u) * var(--rise));
+}
+
+.dish-explorer-anchor,
+.dish-explorer-stack {
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-explorer-scene {
+    perspective: none;
+  }
+}
