@@ -37,7 +37,7 @@ export default function Navbar() {
             "fixed top-0 left-0 w-full z-50 transition-all duration-500 py-3",
             isScrolled ? "bg-quzetti-green/90 backdrop-blur-xl border-b border-quzetti-gold/10 py-2 shadow-2xl" : "bg-transparent"
         )}>
-            <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between">
+            <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between overflow-visible">
                 <ScrollLink href="/" aria-label={t('nav.homeAria')} onClick={closeMobileMenu}>
                     <Logo width={90} height={90} className="hover:scale-105 transition-transform duration-300" />
                 </ScrollLink>
