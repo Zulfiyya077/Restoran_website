@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Outfit } from "next/font/google";
+import SeasonalEffects from "@/components/SeasonalEffects";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -26,6 +27,7 @@ export default function RootLayout({
     <html lang="az">
       <body className={`${playfair.variable} ${outfit.variable} antialiased`}>
         {children}
+        <SeasonalEffects />
       </body>
     </html>
   );

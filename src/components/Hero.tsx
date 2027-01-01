@@ -18,7 +18,7 @@ export default function Hero() {
     const scale = useTransform(scrollYProgress, [0, 0.5], [1, 1.1]);
 
     return (
-        <section ref={containerRef} className="relative h-screen flex items-center justify-center overflow-hidden">
+        <section ref={containerRef} data-season-hero className="relative h-screen flex items-center justify-center overflow-hidden">
             {/* Background Image with Blur & Dark Overlay */}
             <div className="absolute inset-0 z-0">
                 <Image
