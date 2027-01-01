@@ -230,7 +230,7 @@ export default function Home() {
 
               <h1 className="text-7xl md:text-9xl font-serif font-bold gold-gradient mb-20 leading-tight">Bizimlə <br /> Əlaqə</h1>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {([
                   { icon: MapPin, title: "Ünvan", content: contact.address.full },
                   { icon: PhoneIcon, title: "Telefon", content: contact.phoneDisplay, href: `tel:${contact.phoneTel}` },
