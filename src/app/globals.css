@@ -90,6 +90,10 @@ h4,
   border-radius: 4px;
 }
 
+.quzetti-scroll {
+  scrollbar-color: #CBB26A #2D4A43;
+}
+
 dialog::backdrop {
   background: rgb(8 6 4 / 0.72);
   backdrop-filter: blur(8px);

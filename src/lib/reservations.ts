@@ -33,12 +33,28 @@ export type ReservationRecord = ReservationInput & {
 
 export type ReservationFieldErrors = Partial<Record<keyof ReservationInput, string>>;
 
+export const TIME_SLOTS = Array.from({ length: 30 }, (_, index) => {
+  const minutes = 9 * 60 + index * 30;
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+});
+
 export function todayInBaku(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Baku",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+  }).format(new Date());
+}
+
+export function timeInBaku(): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Baku",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   }).format(new Date());
 }
 
