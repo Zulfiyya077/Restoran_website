@@ -94,12 +94,13 @@ export default function Menu() {
                     {categories.map((cat) => (
                         <button
                             key={cat}
+                            aria-pressed={activeCategory === cat}
                             onClick={() => {
                                 setActiveCategory(cat);
                                 setShowFullMenu(false); // Reset expansion when category changes to keep it clean
                             }}
                             className={cn(
-                                "px-8 py-3 rounded-full border border-quzetti-gold/20 transition-all duration-500 text-sm font-medium",
+                                "px-5 md:px-8 py-3 rounded-full border border-quzetti-gold/20 transition-all duration-500 text-sm font-medium",
                                 activeCategory === cat
                                     ? "bg-quzetti-gold text-quzetti-green font-bold shadow-[0_0_20px_rgba(203,178,106,0.3)]"
                                     : "text-white/60 hover:text-white hover:border-quzetti-gold/50"
@@ -128,6 +129,7 @@ export default function Menu() {
                                             src={item.image}
                                             alt={item.name}
                                             fill
+                                            sizes="(min-width: 1280px) 405px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                                             className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-quzetti-green via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity" />
@@ -179,7 +181,7 @@ export default function Menu() {
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                             onClick={() => setShowFullMenu(true)}
-                            className="px-12 py-5 bg-quzetti-gold text-quzetti-green font-black uppercase tracking-[0.4em] text-sm rounded-full shadow-[0_10px_40px_rgba(203,178,106,0.2)] hover:shadow-[0_15px_60px_rgba(203,178,106,0.4)] transition-all flex items-center gap-4 mx-auto"
+                            className="px-8 md:px-12 py-5 bg-quzetti-gold text-quzetti-green font-black uppercase tracking-[0.2em] md:tracking-[0.4em] text-sm rounded-full shadow-[0_10px_40px_rgba(203,178,106,0.2)] hover:shadow-[0_15px_60px_rgba(203,178,106,0.4)] transition-all flex items-center gap-4 mx-auto"
                         >
                             TAM MENYUYA BAX
                             <ChevronRight size={20} />

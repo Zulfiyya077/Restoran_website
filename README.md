@@ -2,6 +2,8 @@ Quzetti restaurant website (Next.js). Node.js 22 or newer is required.
 
 Reservations are saved by `POST /api/reservations` to `data/reservations.json`. Email or SMS notifications are not configured yet; a production database and mail/SMS credentials are still needed.
 
+Set `NEXT_PUBLIC_SITE_URL` to the public address of the site (for example `https://quzetti.az`). Canonical URLs, Open Graph tags, `sitemap.xml` and `robots.txt` use it. Without it they use `https://restoran-website-lake.vercel.app`.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

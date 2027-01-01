@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Outfit } from "next/font/google";
+import Footer from "@/components/Footer";
+import MotionProvider from "@/components/MotionProvider";
+import Navbar from "@/components/Navbar";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const playfair = Playfair_Display({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-playfair",
 });
 
 const outfit = Outfit({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-outfit",
 });
 
 export const metadata: Metadata = {
-  title: "Quzetti | Traditional & Modern Cuisine",
-  description: "Experience the finest Azerbaijani traditional and modern cuisine in a luxury setting.",
+  metadataBase: new URL(siteUrl),
 };
 
 export default function RootLayout({
@@ -23,9 +26,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="az">
+    <html lang="az" data-scroll-behavior="smooth">
       <body className={`${playfair.variable} ${outfit.variable} antialiased`}>
-        {children}
+        <MotionProvider>
+          <Navbar />
+          <main className="relative bg-quzetti-green min-h-screen overflow-x-hidden">{children}</main>
+          <Footer />
+        </MotionProvider>
       </body>
     </html>
   );
