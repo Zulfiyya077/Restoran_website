@@ -32,11 +32,8 @@ function subscribeEnabled(onChange: () => void) {
 }
 
 function readEnabled(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== "off";
-  } catch {
-    return true;
-  }
+  // The on-screen toggle is commented out: the scene always follows Baku time.
+  return true;
 }
 
 function writeEnabled(enabled: boolean) {
@@ -84,16 +81,19 @@ export default function SeasonalEffects() {
           aria-hidden
         />
       )}
-      <button
-        type="button"
-        onClick={() => writeEnabled(!enabled)}
-        aria-pressed={enabled && !reducedMotion}
-        className="fixed bottom-24 right-5 z-40 rounded-full border border-quzetti-gold/40 bg-quzetti-green/85 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-quzetti-gold shadow-lg backdrop-blur-md hover:border-quzetti-gold hover:bg-quzetti-green"
-      >
-        {reducedMotion || !enabled
-          ? `${seasonLabel(season)} animasiyasını aç`
-          : `${seasonLabel(season)} animasiyasını söndür`}
-      </button>
+      {/* Fəsli düymə gizlədildi — fəsli Bakı vaxtına görə özü dəyişir. */}
+      {false && (
+        <button
+          type="button"
+          onClick={() => writeEnabled(!enabled)}
+          aria-pressed={enabled && !reducedMotion}
+          className="fixed bottom-24 right-5 z-40 rounded-full border border-quzetti-gold/40 bg-quzetti-green/85 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-quzetti-gold shadow-lg backdrop-blur-md hover:border-quzetti-gold hover:bg-quzetti-green"
+        >
+          {reducedMotion || !enabled
+            ? `${seasonLabel(season)} animasiyasını aç`
+            : `${seasonLabel(season)} animasiyasını söndür`}
+        </button>
+      )}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { ChevronRight, ArrowRight, Layers } from 'lucide-react';
+import { ChevronRight, ArrowRight } from 'lucide-react';
 import { dishLayers } from '@/lib/dish-layers';
 
 const DishExplorer = dynamic(() => import('@/components/DishExplorer'), { ssr: false });
@@ -126,11 +126,24 @@ export default function Menu() {
                 >
                     <AnimatePresence>
                         {itemsToDisplay.map((item) => {
+                            const canExplore = Boolean(dishLayers[item.name]);
+                            const Card = canExplore ? motion.button : motion.div;
                             return (
-                                <motion.div
+                                <Card
                                     key={item.name}
+                                    {...(canExplore
+                                        ? {
+                                            type: "button" as const,
+                                            "aria-haspopup": "dialog" as const,
+                                            "aria-label": `${item.name}: tərkibinə bax`,
+                                            onClick: () => setOpenDish(item.name),
+                                        }
+                                        : {})}
                                     initial={{ opacity: 1, y: 0 }}
-                                    className="glass rounded-[2rem] border border-quzetti-gold/10 hover:border-quzetti-gold/40 transition-all group overflow-hidden flex flex-col h-full shadow-xl"
+                                    className={cn(
+                                        "w-full appearance-none glass rounded-[2rem] border border-quzetti-gold/10 hover:border-quzetti-gold/40 transition-all group overflow-hidden flex flex-col h-full shadow-xl text-left",
+                                        canExplore && "cursor-pointer",
+                                    )}
                                 >
                                     {/* Image Section */}
                                     <div className="relative h-64 w-full overflow-hidden">
@@ -167,19 +180,8 @@ export default function Menu() {
                                             Eksklüziv Quzetti resepti ilə hazırlanan, təbiətin və müasir culinaryanın harmoniyası.
                                         </p>
 
-                                        {/* Hover Arrow Indicator */}
-                                        <div className="mt-8 flex justify-end">
-                                            {dishLayers[item.name] ? (
-                                                <button
-                                                    type="button"
-                                                    aria-haspopup="dialog"
-                                                    aria-label={`${item.name}: tərkibinə bax`}
-                                                    onClick={() => setOpenDish(item.name)}
-                                                    className="min-h-11 px-5 rounded-full border border-quzetti-gold/50 text-quzetti-gold text-sm font-medium flex items-center gap-2 hover:bg-quzetti-gold hover:text-quzetti-green transition-colors"
-                                                >
-                                                    Tərkibinə bax <Layers size={16} aria-hidden />
-                                                </button>
-                                            ) : (
+                                        {!canExplore && (
+                                            <div className="mt-8 flex justify-end">
                                                 <motion.div
                                                     initial={{ opacity: 0, x: -10 }}
                                                     whileHover={{ opacity: 1, x: 0 }}
@@ -187,10 +189,10 @@ export default function Menu() {
                                                 >
                                                     Ətraflı Bax <ArrowRight size={14} />
                                                 </motion.div>
-                                            )}
-                                        </div>
+                                            </div>
+                                        )}
                                     </div>
-                                </motion.div>
+                                </Card>
                             );
                         })}
                     </AnimatePresence>
