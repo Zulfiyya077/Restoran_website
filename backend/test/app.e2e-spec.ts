@@ -126,6 +126,13 @@ describe('API', () => {
       });
     });
 
+    it('saves an optional note', async () => {
+      const { body } = await reserve({ ...valid, notes: 'Pəncərə yanı' }).expect(201);
+      expect(
+        await dataSource.manager.findOneBy(Reservation, { id: body.id }),
+      ).toMatchObject({ notes: 'Pəncərə yanı' });
+    });
+
     it('rejects invalid and unknown fields without saving', async () => {
       const before = await dataSource.manager.count(Reservation);
       await reserve({ ...valid, phone: '123', time: '03:00', vip: true })

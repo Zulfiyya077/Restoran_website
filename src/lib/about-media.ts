@@ -7,22 +7,22 @@ export const ABOUT_VIDEO = {
 export const ABOUT_GALLERY = [
   {
     src: "/images/about/zal.jpg",
-    alt: "Quzetti restoran zalı, demo şəkil",
-    label: "Zal",
+    altKey: "about.zal",
+    labelKey: "about.zal",
   },
   {
     src: "/images/about/sufre.jpg",
-    alt: "Süfrə quruluşu, demo şəkil",
-    label: "Süfrə",
+    altKey: "about.table",
+    labelKey: "about.table",
   },
   {
     src: "/images/about/kabab.jpg",
-    alt: "Kabab təamı, demo şəkil",
-    label: "Mətbəx",
+    altKey: "about.kitchen",
+    labelKey: "about.kitchen",
   },
   {
     src: "/images/about/lounge.jpg",
-    alt: "Lounge küncü, demo şəkil",
-    label: "Lounge",
+    altKey: "about.lounge",
+    labelKey: "about.lounge",
   },
 ] as const;

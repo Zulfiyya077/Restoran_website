@@ -7,12 +7,25 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { ChevronRight, ArrowRight } from 'lucide-react';
 import { dishLayers } from '@/lib/dish-layers';
+import { useT } from '@/components/LanguageProvider';
 
 const DishExplorer = dynamic(() => import('@/components/DishExplorer'), { ssr: false });
 
 const categories = [
     "Bütün", "Başlanğıc", "Şorbalar", "Salatlar", "Kabablar", "Əsas yeməklər", "Suşi", "Desert", "Bar"
-];
+] as const;
+
+const categoryKey = {
+    "Bütün": "all",
+    "Başlanğıc": "starters",
+    "Şorbalar": "soups",
+    "Salatlar": "salads",
+    "Kabablar": "kebabs",
+    "Əsas yeməklər": "mains",
+    "Suşi": "sushi",
+    "Desert": "dessert",
+    "Bar": "bar",
+} as const;
 
 const menuItems = [
     // Demo: qatlara ayrılan yeməklər (src/lib/dish-layers.ts)
@@ -72,7 +85,8 @@ const menuItems = [
 ];
 
 export default function Menu() {
-    const [activeCategory, setActiveCategory] = useState("Bütün");
+    const { t } = useT();
+    const [activeCategory, setActiveCategory] = useState<(typeof categories)[number]>("Bütün");
     const [showFullMenu, setShowFullMenu] = useState(false);
     const [openDish, setOpenDish] = useState<string | null>(null);
 
@@ -90,10 +104,10 @@ export default function Menu() {
             <div className="max-w-7xl mx-auto relative z-10">
                 <div className="text-center mb-16">
                     <span className="text-quzetti-gold uppercase tracking-[0.5em] text-xs font-bold mb-4 block">
-                        Təamlarımızın Dünyası
+                        {t('menu.eyebrow')}
                     </span>
                     <h2 className="text-4xl md:text-6xl font-serif font-bold gold-gradient mb-8">
-                        Özəl Menyumuz
+                        {t('menu.title')}
                     </h2>
                     <div className="w-24 h-1 bg-gradient-to-r from-transparent via-quzetti-gold to-transparent mx-auto" />
                 </div>
@@ -115,7 +129,7 @@ export default function Menu() {
                                     : "text-white/60 hover:text-white hover:border-quzetti-gold/50"
                             )}
                         >
-                            {cat}
+                            {t(`menu.cat.${categoryKey[cat]}`)}
                         </button>
                     ))}
                 </div>
@@ -135,7 +149,7 @@ export default function Menu() {
                                         ? {
                                             type: "button" as const,
                                             "aria-haspopup": "dialog" as const,
-                                            "aria-label": `${item.name}: tərkibinə bax`,
+                                            "aria-label": t('menu.inspect', { name: item.name }),
                                             onClick: () => setOpenDish(item.name),
                                         }
                                         : {})}
@@ -157,7 +171,7 @@ export default function Menu() {
                                         <div className="absolute inset-0 bg-gradient-to-t from-quzetti-green via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity" />
                                         <div className="absolute top-4 right-6">
                                             <div className="bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1 rounded-full text-[10px] text-quzetti-gold font-bold uppercase tracking-widest">
-                                                {item.category}
+                                                {t(`menu.cat.${categoryKey[item.category as keyof typeof categoryKey]}`)}
                                             </div>
                                         </div>
                                     </div>
@@ -170,14 +184,14 @@ export default function Menu() {
                                             </h3>
                                             <div className="flex flex-col items-end">
                                                 <span className="text-quzetti-gold font-bold text-xl">
-                                                    {item.price ?? "Demo"}
+                                                    {item.price ?? t('menu.demo')}
                                                 </span>
                                                 {item.price && <span className="text-[10px] text-quzetti-gold/50 font-bold -mt-1 uppercase tracking-tighter">AZN</span>}
                                             </div>
                                         </div>
                                         <div className="w-full h-px bg-white/5 mb-6 group-hover:bg-quzetti-gold/20 transition-colors" />
                                         <p className="text-white/40 text-sm leading-relaxed flex-grow italic group-hover:text-white/60 transition-colors">
-                                            Eksklüziv Quzetti resepti ilə hazırlanan, təbiətin və müasir culinaryanın harmoniyası.
+                                            {t('menu.blurb')}
                                         </p>
 
                                         {!canExplore && (
@@ -187,7 +201,7 @@ export default function Menu() {
                                                     whileHover={{ opacity: 1, x: 0 }}
                                                     className="text-quzetti-gold flex items-center gap-2 text-[10px] font-bold tracking-[0.3em] uppercase"
                                                 >
-                                                    Ətraflı Bax <ArrowRight size={14} />
+                                                    {t('menu.more')} <ArrowRight size={14} />
                                                 </motion.div>
                                             </div>
                                         )}
@@ -206,7 +220,7 @@ export default function Menu() {
                             onClick={() => setShowFullMenu(true)}
                             className="px-8 md:px-12 py-5 bg-quzetti-gold text-quzetti-green font-black uppercase tracking-[0.2em] md:tracking-[0.4em] text-sm rounded-full shadow-[0_10px_40px_rgba(203,178,106,0.2)] hover:shadow-[0_15px_60px_rgba(203,178,106,0.4)] transition-all flex items-center gap-4 mx-auto"
                         >
-                            TAM MENYUYA BAX
+                            {t('menu.full')}
                             <ChevronRight size={20} />
                         </motion.button>
                     </div>

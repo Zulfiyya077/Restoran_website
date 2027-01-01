@@ -1,5 +1,6 @@
 export const MIN_GUESTS = 1;
 export const MAX_GUESTS = 20;
+export const MAX_NOTES = 400;
 
 export const GUEST_PRESETS = [
   { value: "2", label: "2" },
@@ -24,6 +25,7 @@ export type ReservationInput = {
   date: string;
   guests: string;
   time: string;
+  notes: string;
 };
 
 export type ReservationRecord = ReservationInput & {
@@ -31,7 +33,17 @@ export type ReservationRecord = ReservationInput & {
   createdAt: string;
 };
 
-export type ReservationFieldErrors = Partial<Record<keyof ReservationInput, string>>;
+export type ReservationErrorKey =
+  | "name"
+  | "phone"
+  | "dateFormat"
+  | "datePast"
+  | "guests"
+  | "timeFormat"
+  | "timeHours"
+  | "notes";
+
+export type ReservationFieldErrors = Partial<Record<keyof ReservationInput, ReservationErrorKey>>;
 
 export const TIME_SLOTS = Array.from({ length: 30 }, (_, index) => {
   const minutes = 9 * 60 + index * 30;
@@ -94,44 +106,49 @@ function isTime(value: string): boolean {
 
 export function validateReservation(
   input: Partial<ReservationInput>,
-): { ok: true; value: ReservationInput } | { ok: false; errors: ReservationFieldErrors; error: string } {
+): { ok: true; value: ReservationInput } | { ok: false; errors: ReservationFieldErrors; error: "form" } {
   const errors: ReservationFieldErrors = {};
 
   const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ") : "";
   if (name.length < 2 || name.length > 80) {
-    errors.name = "Ad və soyad 2–80 simvol olmalıdır.";
+    errors.name = "name";
   }
 
   const phoneRaw = typeof input.phone === "string" ? input.phone.trim() : "";
   const phone = normalizeAzPhone(phoneRaw);
   if (!phone) {
-    errors.phone = "Düzgün Azərbaycan mobil nömrəsi daxil edin.";
+    errors.phone = "phone";
   }
 
   const date = typeof input.date === "string" ? input.date.trim() : "";
   if (!isIsoDate(date)) {
-    errors.date = "Tarix düzgün formatda deyil.";
+    errors.date = "dateFormat";
   } else if (date < todayInBaku()) {
-    errors.date = "Keçmiş tarix seçmək olmaz.";
+    errors.date = "datePast";
   }
 
   const guests = typeof input.guests === "string" ? input.guests.trim() : "";
   if (!isValidGuests(guests)) {
-    errors.guests = `Qonaq sayı ${MIN_GUESTS}–${MAX_GUESTS} nəfər və ya VIP 10+ olmalıdır.`;
+    errors.guests = "guests";
   }
 
   const time = typeof input.time === "string" ? input.time.trim() : "";
   if (!isTime(time)) {
-    errors.time = "Saat düzgün formatda deyil.";
+    errors.time = "timeFormat";
   } else if (time < "09:00" || time > "23:59") {
-    errors.time = "Rezervasiya saatı 09:00–23:59 aralığında olmalıdır.";
+    errors.time = "timeHours";
+  }
+
+  const notes = typeof input.notes === "string" ? input.notes.trim() : "";
+  if (notes.length > MAX_NOTES || notes.includes("\0")) {
+    errors.notes = "notes";
   }
 
   if (Object.keys(errors).length > 0) {
     return {
       ok: false,
       errors,
-      error: "Formada səhv var. Zəhmət olmasa sahələri yoxlayın.",
+      error: "form",
     };
   }
 
@@ -143,6 +160,7 @@ export function validateReservation(
       date,
       guests,
       time,
+      notes,
     },
   };
 }

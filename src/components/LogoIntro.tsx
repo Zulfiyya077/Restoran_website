@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useT } from "./LanguageProvider";
 
 const KEY = "quzetti-intro";
 
@@ -11,6 +12,7 @@ function subscribe() {
 }
 
 export default function LogoIntro() {
+    const { t } = useT();
     const mounted = useSyncExternalStore(subscribe, () => true, () => false);
     const reduced = useReducedMotion();
     const [open, setOpen] = useState(true);
@@ -48,7 +50,7 @@ export default function LogoIntro() {
             {shouldPlay && (
                 <motion.div
                     role="dialog"
-                    aria-label="Quzetti girişi"
+                    aria-label={t("intro.aria")}
                     aria-modal="true"
                     onClick={dismiss}
                     initial={{ opacity: 0 }}
@@ -113,7 +115,7 @@ export default function LogoIntro() {
                             >
                                 <Image
                                     src="/images/quzetti.png"
-                                    alt="Quzetti loqosu"
+                                    alt={t("intro.logo")}
                                     width={420}
                                     height={420}
                                     priority
