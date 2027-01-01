@@ -80,7 +80,7 @@ export default function SeasonalEffects() {
       {!reducedMotion && (
         <canvas
           ref={canvasRef}
-          className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+          className="pointer-events-none fixed inset-0 z-30 block h-full w-full max-w-[100vw] overflow-hidden"
           aria-hidden
         />
       )}
@@ -88,7 +88,7 @@ export default function SeasonalEffects() {
         type="button"
         onClick={() => writeEnabled(!enabled)}
         aria-pressed={enabled && !reducedMotion}
-        className="fixed bottom-5 right-5 z-40 rounded-full border border-quzetti-gold/40 bg-quzetti-green/85 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-quzetti-gold shadow-lg backdrop-blur-md hover:border-quzetti-gold hover:bg-quzetti-green"
+        className="fixed bottom-24 right-5 z-40 rounded-full border border-quzetti-gold/40 bg-quzetti-green/85 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-quzetti-gold shadow-lg backdrop-blur-md hover:border-quzetti-gold hover:bg-quzetti-green"
       >
         {reducedMotion || !enabled
           ? `${seasonLabel(season)} animasiyasını aç`

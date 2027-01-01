@@ -85,7 +85,7 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
   if (season === "yay") {
     return {
       x: random() * w,
-      y: h * (0.12 + random() * 0.62),
+      y: h * (0.28 + random() * 0.42),
       z,
       size: 13 + random() * 7,
       vx: 0.18 + random() * 0.22,
@@ -360,9 +360,9 @@ function drawIceCream(ctx: CanvasRenderingContext2D, p: Particle) {
 }
 
 function drawSmallSun(ctx: CanvasRenderingContext2D, hero: Box, t: number) {
-  const cx = hero.x + hero.w * 0.9;
-  const cy = hero.y + hero.h * 0.16;
-  const r = Math.min(22, hero.w * 0.028);
+  const r = Math.min(20, hero.w * 0.024);
+  const cx = hero.x + hero.w - r * 3.4 - 28;
+  const cy = hero.y + 132;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(t * 0.00015);
@@ -506,11 +506,13 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
   let builtFor = { w: 0, h: 0 };
 
   const resize = () => {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
+    const w = Math.min(canvas.clientWidth || window.innerWidth, window.innerWidth);
+    const h = Math.min(canvas.clientHeight || window.innerHeight, window.innerHeight);
     if (w === builtFor.w && h === builtFor.h) return;
     builtFor = { w, h };
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
     canvas.width = Math.max(1, Math.floor(w * dpr));
     canvas.height = Math.max(1, Math.floor(h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -539,8 +541,12 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
     ctx.clearRect(0, 0, width, height);
 
     const hero = heroRect();
-
-    if (season === "yay" && hero && hero.h > 80) {
+    const clipYay = season === "yay" && hero && hero.h > 80;
+    if (clipYay && hero) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(hero.x, hero.y + 88, hero.w, Math.max(1, hero.h - 88));
+      ctx.clip();
       drawSmallSun(ctx, hero, frame);
       drawSmallWaves(ctx, hero, frame);
     }
@@ -585,9 +591,18 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
         p.x += (p.vx + Math.sin(p.phase) * 0.2) * dt;
         p.y += (p.vy + Math.cos(p.phase) * 0.25) * dt;
         p.rot += p.spin * dt;
-        if (p.x > width + 40) p.x = -30;
-        if (p.y < 50) p.y = 50;
-        if (hero && p.y > hero.y + hero.h - 70) p.y = hero.y + hero.h * 0.2;
+        const topBound = hero ? hero.y + 110 : 110;
+        const botBound = hero ? hero.y + hero.h - 78 : height - 78;
+        if (p.x > width + 30) p.x = -24;
+        if (p.x < -30) p.x = width + 20;
+        if (p.y < topBound) {
+          p.y = topBound;
+          p.vy = Math.abs(p.vy);
+        }
+        if (p.y > botBound) {
+          p.y = botBound;
+          p.vy = -Math.abs(p.vy);
+        }
         p.alpha = fadeOutsideHero(hero, p.y, 0.92);
         drawIceCream(ctx, p);
       } else {
@@ -605,6 +620,7 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
         }
       }
     }
+    if (clipYay) ctx.restore();
   };
 
   resize();
