@@ -1,8 +1,8 @@
 import { Transform, type TransformFnParams } from 'class-transformer';
-import { IsIn, Matches, ValidateBy } from 'class-validator';
+import { Matches, ValidateBy } from 'class-validator';
 import {
-  GUEST_VALUES,
   isIsoDate,
+  isValidGuests,
   normalizeAzPhone,
   todayInBaku,
 } from './reservation-rules.js';
@@ -46,7 +46,11 @@ export class CreateReservationDto {
   date: string;
 
   @Transform(text)
-  @IsIn(GUEST_VALUES, { message: 'Qonaq sayını seçin.' })
+  @Satisfies(
+    'guests',
+    (value) => isValidGuests(value),
+    'Qonaq sayı 1–20 nəfər və ya VIP 10+ olmalıdır.',
+  )
   guests: string;
 
   @Transform(text)

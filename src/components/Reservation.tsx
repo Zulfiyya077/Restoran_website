@@ -2,9 +2,13 @@
 
 import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { useState, useRef } from 'react';
-import { Calendar, Users, Clock, Send, CheckCircle2, Phone, User } from 'lucide-react';
+import { Calendar, Users, Clock, Send, CheckCircle2, Phone, User, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
-import { GUEST_OPTIONS, todayInBaku, type ReservationFieldErrors } from '@/lib/reservations';
+import { GUEST_PRESETS, MAX_GUESTS, MIN_GUESTS, todayInBaku, type ReservationFieldErrors } from '@/lib/reservations';
+import { cn } from '@/lib/utils';
+
+const fieldClass =
+    "w-full bg-white/5 border border-white/10 rounded-xl pl-14 pr-4 py-3.5 text-white placeholder:text-white/30 focus:outline-none focus:border-quzetti-gold transition-colors";
 
 const emptyForm = { name: '', phone: '', date: '', guests: '2', time: '' };
 
@@ -101,7 +105,7 @@ export default function Reservation() {
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
                                 onSubmit={handleSubmit}
-                                className="grid grid-cols-1 md:grid-cols-2 gap-8"
+                                className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-7"
                             >
                                 <div className="space-y-2">
                                     <label htmlFor="reservation-name" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Ad Soyad</label>
@@ -118,7 +122,7 @@ export default function Reservation() {
                                             placeholder="Adınız və Soyadınız"
                                             value={formData.name}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
+                                            className={fieldClass}
                                         />
                                     </div>
                                     {fieldErrors.name && <p id="reservation-name-error" className="text-red-300 text-xs">{fieldErrors.name}</p>}
@@ -139,7 +143,7 @@ export default function Reservation() {
                                             placeholder="+994 (__) ___-__-__"
                                             value={formData.phone}
                                             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                            className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
+                                            className={fieldClass}
                                         />
                                     </div>
                                     {fieldErrors.phone && <p id="reservation-phone-error" className="text-red-300 text-xs">{fieldErrors.phone}</p>}
@@ -159,33 +163,10 @@ export default function Reservation() {
                                             min={todayInBaku()}
                                             value={formData.date}
                                             onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                                            className="scheme-dark w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
+                                            className={`scheme-dark ${fieldClass}`}
                                         />
                                     </div>
                                     {fieldErrors.date && <p id="reservation-date-error" className="text-red-300 text-xs">{fieldErrors.date}</p>}
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label htmlFor="reservation-guests" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Qonaq Sayı</label>
-                                    <div className="relative">
-                                        <Users className="absolute left-6 top-1/2 -translate-y-1/2 text-quzetti-gold/50" size={18} />
-                                        <select
-                                            id="reservation-guests"
-                                            name="guests"
-                                            aria-invalid={!!fieldErrors.guests}
-                                            aria-describedby={fieldErrors.guests ? 'reservation-guests-error' : undefined}
-                                            value={formData.guests}
-                                            onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
-                                            className="w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors appearance-none"
-                                        >
-                                            {GUEST_OPTIONS.map((option) => (
-                                                <option key={option.value} className="bg-quzetti-green" value={option.value}>
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    {fieldErrors.guests && <p id="reservation-guests-error" className="text-red-300 text-xs">{fieldErrors.guests}</p>}
                                 </div>
 
                                 <div className="space-y-2">
@@ -203,13 +184,85 @@ export default function Reservation() {
                                             max="23:59"
                                             value={formData.time}
                                             onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                                            className="scheme-dark w-full bg-white/5 border border-white/10 rounded-xl pl-16 pr-6 py-4 text-white focus:outline-none focus:border-quzetti-gold transition-colors"
+                                            className={`scheme-dark ${fieldClass}`}
                                         />
                                     </div>
                                     {fieldErrors.time && <p id="reservation-time-error" className="text-red-300 text-xs">{fieldErrors.time}</p>}
                                 </div>
 
-                                <div className="flex items-end">
+                                <div className="space-y-3 md:col-span-2">
+                                    <label htmlFor="reservation-guests" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Qonaq Sayı</label>
+                                    <div className="flex flex-wrap gap-2" role="group" aria-label="Hazır seçimlər">
+                                        {GUEST_PRESETS.map((option) => (
+                                            <button
+                                                key={option.value}
+                                                type="button"
+                                                aria-pressed={formData.guests === option.value}
+                                                onClick={() => setFormData({ ...formData, guests: option.value })}
+                                                className={cn(
+                                                    "min-h-11 min-w-11 rounded-full border px-4 text-sm font-medium transition-colors",
+                                                    formData.guests === option.value
+                                                        ? "border-quzetti-gold bg-quzetti-gold text-quzetti-green"
+                                                        : "border-white/15 text-white/80 hover:border-quzetti-gold/50"
+                                                )}
+                                            >
+                                                {option.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <Users className="shrink-0 text-quzetti-gold/50" size={18} aria-hidden />
+                                        <div className="flex items-center rounded-xl border border-white/10 bg-white/5">
+                                            <button
+                                                type="button"
+                                                aria-label="Bir nəfər az"
+                                                className="grid size-11 place-items-center text-quzetti-gold hover:bg-white/5"
+                                                onClick={() => {
+                                                    const current = formData.guests === "10+" ? 10 : Number(formData.guests);
+                                                    const next = Math.max(MIN_GUESTS, (Number.isFinite(current) ? current : 2) - 1);
+                                                    setFormData({ ...formData, guests: String(next) });
+                                                }}
+                                            >
+                                                <Minus size={16} />
+                                            </button>
+                                            <input
+                                                id="reservation-guests"
+                                                name="guests"
+                                                inputMode="numeric"
+                                                aria-invalid={!!fieldErrors.guests}
+                                                aria-describedby={fieldErrors.guests ? 'reservation-guests-error' : undefined}
+                                                value={formData.guests}
+                                                onChange={(e) => {
+                                                    const raw = e.target.value.trim();
+                                                    if (raw === "" || raw === "10+") {
+                                                        setFormData({ ...formData, guests: raw === "" ? "" : "10+" });
+                                                        return;
+                                                    }
+                                                    if (!/^\d{1,2}$/.test(raw)) return;
+                                                    setFormData({ ...formData, guests: raw });
+                                                }}
+                                                className="w-20 bg-transparent py-3 text-center text-lg font-semibold text-white focus:outline-none"
+                                            />
+                                            <button
+                                                type="button"
+                                                aria-label="Bir nəfər çox"
+                                                className="grid size-11 place-items-center text-quzetti-gold hover:bg-white/5"
+                                                onClick={() => {
+                                                    if (formData.guests === "10+") return;
+                                                    const current = Number(formData.guests);
+                                                    const next = Math.min(MAX_GUESTS, (Number.isFinite(current) ? current : 2) + 1);
+                                                    setFormData({ ...formData, guests: String(next) });
+                                                }}
+                                            >
+                                                <Plus size={16} />
+                                            </button>
+                                        </div>
+                                        <span className="text-sm text-white/50">nəfər, və ya əl ilə yazın</span>
+                                    </div>
+                                    {fieldErrors.guests && <p id="reservation-guests-error" className="text-red-300 text-xs">{fieldErrors.guests}</p>}
+                                </div>
+
+                                <div className="flex items-end md:col-span-2">
                                     <motion.button
                                         whileHover={{ scale: 1.02 }}
                                         whileTap={{ scale: 0.98 }}

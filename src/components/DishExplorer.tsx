@@ -57,14 +57,17 @@ export default function DishExplorer({ selected, fallbackImage, onClose }: Props
         const dialog = dialogRef.current;
         const { overflow } = document.body.style;
         document.body.style.overflow = 'hidden';
-        if (!dialog?.open) dialog?.showModal();
+        if (!dialog) {
+            return () => { document.body.style.overflow = overflow; };
+        }
+        if (!dialog.open) dialog.showModal();
         const closeOnBackdrop = (event: MouseEvent) => {
             if (event.target === dialog) dialog.close();
         };
-        dialog?.addEventListener('click', closeOnBackdrop);
+        dialog.addEventListener('click', closeOnBackdrop);
         return () => {
             document.body.style.overflow = overflow;
-            dialog?.removeEventListener('click', closeOnBackdrop);
+            dialog.removeEventListener('click', closeOnBackdrop);
         };
     }, []);
 

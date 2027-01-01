@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Outfit } from "next/font/google";
 import Footer from "@/components/Footer";
 import HashScroll from "@/components/HashScroll";
+import LogoIntro from "@/components/LogoIntro";
 import MotionProvider from "@/components/MotionProvider";
 import Navbar from "@/components/Navbar";
 import SeasonalEffects from "@/components/SeasonalEffects";
@@ -30,7 +31,13 @@ export default function RootLayout({
   return (
     <html lang="az" data-scroll-behavior="smooth">
       <body className={`${playfair.variable} ${outfit.variable} antialiased`}>
+        <style
+          dangerouslySetInnerHTML={{
+            __html: "html,body{background:#2D4A43;color:#fff}",
+          }}
+        />
         <MotionProvider>
+          <LogoIntro />
           <Navbar />
           <HashScroll />
           <SeasonalEffects />

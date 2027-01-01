@@ -73,8 +73,9 @@ describe('CreateReservationDto', () => {
     ['date', '2027-01-01', 'Keçmiş tarix seçmək olmaz.'],
     ['date', '2027-02-30', dateFormat],
     ['date', '02.01.2027', dateFormat],
-    ['guests', '3', 'Qonaq sayını seçin.'],
-    ['guests', 4, 'Qonaq sayını seçin.'],
+    ['guests', '0', 'Qonaq sayı 1–20 nəfər və ya VIP 10+ olmalıdır.'],
+    ['guests', '21', 'Qonaq sayı 1–20 nəfər və ya VIP 10+ olmalıdır.'],
+    ['guests', 4, 'Qonaq sayı 1–20 nəfər və ya VIP 10+ olmalıdır.'],
     ['time', '08:59', closed],
     ['time', '24:00', timeFormat],
     ['time', '9:00', timeFormat],
@@ -82,6 +83,10 @@ describe('CreateReservationDto', () => {
     await expect(errorsFor({ ...valid, [field]: value })).resolves.toEqual({
       [field]: message,
     });
+  });
+
+  it.each(['1', '3', '8', '20', '10+'])('accepts guests %s', async (guests) => {
+    await expect(validate({ ...valid, guests })).resolves.toMatchObject({ guests });
   });
 
   it.each(['09:00', '23:59'])('accepts the time %s', async (time) => {
