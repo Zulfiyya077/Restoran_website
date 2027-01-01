@@ -19,7 +19,7 @@ export default function Logo({ className, width = 180, height = 180 }: LogoProps
         >
             <Image
                 src="/images/quzetti.png"
-                alt="Quzetti Logo"
+                alt="Quzetti loqosu"
                 width={width}
                 height={height}
                 className="object-contain"

@@ -3,6 +3,7 @@
 import React, { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { useReducedMotion } from "framer-motion";
 
 function createRng(seed: number) {
     let state = seed >>> 0;
@@ -103,9 +104,10 @@ function PlexusParticles({ count = 100 }: { count?: number }) {
 }
 
 export default function PlexusBackground() {
+    const reduceMotion = useReducedMotion();
     return (
         <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
-            <Canvas camera={{ position: [0, 0, 5], fov: 75 }} frameloop="always">
+            <Canvas camera={{ position: [0, 0, 5], fov: 75 }} frameloop={reduceMotion ? "demand" : "always"}>
                 <PlexusParticles count={45} />
             </Canvas>
         </div>
