@@ -63,4 +63,10 @@ export class CreateReservationDto {
     message: 'Saat düzgün formatda deyil.',
   })
   time: string;
+
+  @Transform((params) => (typeof params.value === 'string' ? params.value.trim() : ''))
+  @Matches(/^(?:[^\0]){0,400}$/u, {
+    message: 'Qeyd 400 simvoldan uzun ola bilməz.',
+  })
+  notes: string;
 }

@@ -27,6 +27,9 @@ export class Reservation {
   @Column('varchar', { length: 8 })
   guests: string;
 
+  @Column('varchar', { length: 400, default: '' })
+  notes: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }

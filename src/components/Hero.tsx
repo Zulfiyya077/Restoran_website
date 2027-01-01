@@ -1,78 +1,144 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { useRef } from 'react';
-import Image from 'next/image';
-import Logo from './Logo';
-import PlexusBackground from './PlexusBackground';
-import ScrollLink from './ScrollLink';
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Logo from "./Logo";
+import PlexusBackground from "./PlexusBackground";
+import { messages } from "@/i18n";
+import { useT } from "./LanguageProvider";
+import { cn } from "@/lib/utils";
+
+const SLIDES = [
+    { image: "/images/about/poster.jpg", showLogo: true },
+    { image: "/images/about/kabab.jpg", showLogo: false },
+    { image: "/images/about/zal.jpg", showLogo: false },
+] as const;
 
 export default function Hero() {
+    const { t, locale } = useT();
     const reduceMotion = useReducedMotion();
-    const containerRef = useRef<HTMLDivElement>(null);
-    const { scrollYProgress } = useScroll({
-        target: containerRef,
-        offset: ["start start", "end start"]
-    });
+    const [index, setIndex] = useState(0);
+    const touchStart = useRef<number | null>(null);
+    const paused = useRef(false);
 
-    const y = useTransform(scrollYProgress, [0, 1], ["0%", "50%"]);
-    const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-    const scale = useTransform(scrollYProgress, [0, 0.5], [1, 1.1]);
+    const go = useCallback((delta: number) => {
+        setIndex((current) => (current + delta + SLIDES.length) % SLIDES.length);
+    }, []);
+
+    useEffect(() => {
+        if (reduceMotion) return;
+        const timer = window.setInterval(() => {
+            if (!paused.current) go(1);
+        }, 6500);
+        return () => window.clearInterval(timer);
+    }, [go, index, reduceMotion]);
+
+    const current = SLIDES[index];
+    const copy = messages[locale].hero.slides[index];
 
     return (
-        <section ref={containerRef} data-season-hero className="relative h-screen pt-24 md:pt-0 flex items-center justify-center overflow-hidden">
-            {/* Background Image with Blur & Dark Overlay */}
-            <div className="absolute inset-0 z-0">
-                <Image
-                    src="/images/menu/3014609.jpg"
-                    alt=""
-                    fill
-                    sizes="100vw"
-                    className="object-cover blur-[4px] brightness-[0.4] scale-105"
-                    priority
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-quzetti-green" />
-                <PlexusBackground />
-            </div>
+        <section
+            data-season-hero
+            className="relative h-screen overflow-hidden"
+            onMouseEnter={() => { paused.current = true; }}
+            onMouseLeave={() => { paused.current = false; }}
+            onTouchStart={(event) => { touchStart.current = event.changedTouches[0]?.clientX ?? null; }}
+            onTouchEnd={(event) => {
+                const start = touchStart.current;
+                const end = event.changedTouches[0]?.clientX;
+                touchStart.current = null;
+                if (start == null || end == null) return;
+                const delta = end - start;
+                if (delta > 50) go(-1);
+                if (delta < -50) go(1);
+            }}
+        >
+            <h1 className="sr-only">{t("hero.title")}</h1>
+            <AnimatePresence mode="wait">
+                <motion.div
+                    key={`${locale}-${index}`}
+                    initial={{ opacity: 0, scale: 1.04 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.8, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0"
+                >
+                    <Image
+                        src={current.image}
+                        alt=""
+                        fill
+                        priority={index === 0}
+                        sizes="100vw"
+                        className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-quzetti-green/25 to-quzetti-green" />
+                </motion.div>
+            </AnimatePresence>
+            <PlexusBackground />
 
-            {/* Ambient Light (Static) */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-quzetti-gold/5 blur-[120px] rounded-full opacity-10" />
-            </div>
-
-            <motion.div
-                style={reduceMotion ? undefined : { y, opacity, scale }}
-                className="relative z-10 text-center px-6"
-            >
-                <h1 className="sr-only">Quzetti – Bakıda ənənəvi və müasir mətbəx restoranı</h1>
-                <div className="mb-8 md:mb-12 flex justify-center">
-                    <Logo width={300} height={300} className="drop-shadow-[0_0_50px_rgba(203,178,106,0.25)] [&_img]:max-h-[35vh] [&_img]:w-auto" />
-                </div>
-
-                <div>
-                    <div className="w-24 h-px bg-gradient-to-r from-transparent via-quzetti-gold to-transparent mx-auto mb-6" />
-                    <p className="text-quzetti-gold/90 font-medium tracking-[0.6em] text-xs md:text-base uppercase">
-                        TRADITIONAL & MODERN CUISINE
-                    </p>
-                </div>
-
-                <div className="mt-10 md:mt-16">
-                    <ScrollLink
-                        href="/#menu"
-                        className="group inline-block relative px-10 py-4 overflow-hidden rounded-full border border-quzetti-gold/30 hover:border-quzetti-gold transition-colors duration-500"
+            <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 pt-24 text-center">
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={`copy-${locale}-${index}`}
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.55 }}
+                        className="flex flex-col items-center"
                     >
-                        <span className="absolute inset-0 bg-quzetti-gold translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
-                        <span className="relative z-10 text-quzetti-gold group-hover:text-quzetti-green font-bold tracking-[0.3em] text-xs uppercase transition-colors duration-500">
-                            MENYUNA BAX
-                        </span>
-                    </ScrollLink>
+                        {current.showLogo ? (
+                            <Logo
+                                width={300}
+                                height={300}
+                                className="mb-6 drop-shadow-[0_0_50px_rgba(203,178,106,0.25)] [&_img]:max-h-[32vh] [&_img]:w-auto"
+                            />
+                        ) : (
+                            <h2 className="mb-4 font-serif text-5xl font-bold text-quzetti-gold md:text-7xl">
+                                {copy.title}
+                            </h2>
+                        )}
+                        <div className="mx-auto mb-6 h-px w-24 bg-gradient-to-r from-transparent via-quzetti-gold to-transparent" />
+                        <p className="max-w-xl text-sm font-medium uppercase tracking-[0.35em] text-quzetti-gold/90 md:text-base md:tracking-[0.45em]">
+                            {copy.text}
+                        </p>
+                    </motion.div>
+                </AnimatePresence>
+            </div>
 
-                    <div className="mt-12 flex flex-col items-center gap-4 opacity-30">
-                        <span className="text-quzetti-gold text-[10px] font-bold tracking-[0.5em] uppercase">Kəşf Et</span>
-                        <div className="w-px h-12 bg-gradient-to-b from-quzetti-gold to-transparent" />
-                    </div>
-                </div>
-            </motion.div>
+            <div className="absolute bottom-10 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3">
+                <button
+                    type="button"
+                    aria-label={t("hero.prev")}
+                    onClick={() => go(-1)}
+                    className="grid size-10 place-items-center rounded-full border border-quzetti-gold/40 text-quzetti-gold hover:bg-quzetti-gold/15"
+                >
+                    ‹
+                </button>
+                {SLIDES.map((_, slideIndex) => (
+                    <button
+                        key={slideIndex}
+                        type="button"
+                        aria-label={`${slideIndex + 1}`}
+                        aria-current={slideIndex === index}
+                        onClick={() => setIndex(slideIndex)}
+                        className={cn(
+                            "h-2.5 rounded-full transition-all",
+                            slideIndex === index
+                                ? "w-8 bg-quzetti-gold"
+                                : "w-2.5 bg-quzetti-gold/35 hover:bg-quzetti-gold/70",
+                        )}
+                    />
+                ))}
+                <button
+                    type="button"
+                    aria-label={t("hero.next")}
+                    onClick={() => go(1)}
+                    className="grid size-10 place-items-center rounded-full border border-quzetti-gold/40 text-quzetti-gold hover:bg-quzetti-gold/15"
+                >
+                    ›
+                </button>
+            </div>
         </section>
     );
 }

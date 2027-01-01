@@ -43,8 +43,9 @@ describe('CreateReservationDto', () => {
         name: '  Aysel \t Məmmədova ',
         phone: ' 050 123-45-67 ',
         time: ' 19:30 ',
+        notes: '  Pəncərə yanı  ',
       }),
-    ).resolves.toEqual(valid);
+    ).resolves.toEqual({ ...valid, notes: 'Pəncərə yanı' });
   });
 
   it.each(['+994 (50) 123-45-67', '994501234567', '0501234567', '501234567'])(
@@ -106,6 +107,16 @@ describe('CreateReservationDto', () => {
       'phone',
       'time',
     ]);
+  });
+
+  it('treats a missing note as empty', async () => {
+    await expect(validate(valid)).resolves.toMatchObject({ notes: '' });
+  });
+
+  it('rejects a note longer than 400 characters', async () => {
+    await expect(errorsFor({ ...valid, notes: 'a'.repeat(401) })).resolves.toEqual({
+      notes: 'Qeyd 400 simvoldan uzun ola bilməz.',
+    });
   });
 
   it('rejects unknown fields', async () => {

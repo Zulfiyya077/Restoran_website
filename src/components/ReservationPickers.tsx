@@ -4,22 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { TIME_SLOTS, timeInBaku, todayInBaku } from "@/lib/reservations";
 import { cn } from "@/lib/utils";
-
-const WEEKDAYS = ["B.e", "Ç.a", "Çər", "C.a", "Cüm", "Şən", "Baz"];
-const MONTHS = [
-    "Yanvar",
-    "Fevral",
-    "Mart",
-    "Aprel",
-    "May",
-    "İyun",
-    "İyul",
-    "Avqust",
-    "Sentyabr",
-    "Oktyabr",
-    "Noyabr",
-    "Dekabr",
-];
+import { useT } from "@/components/LanguageProvider";
 
 const triggerClass =
     "flex w-full items-center gap-3 rounded-xl border border-quzetti-gold/25 bg-quzetti-green/40 py-3.5 pl-4 pr-4 text-left text-white transition-colors hover:border-quzetti-gold focus:border-quzetti-gold focus:outline-none";
@@ -39,9 +24,9 @@ function toIso(date: Date) {
     return `${year}-${month}-${day}`;
 }
 
-function formatAzDate(value: string) {
+function formatDate(value: string, months: readonly string[]) {
     const date = parseIso(value);
-    return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 function monthGrid(year: number, month: number) {
@@ -65,6 +50,9 @@ type PickerProps = {
 };
 
 export function DatePicker({ id, value, onChange, invalid, describedBy }: PickerProps) {
+    const { t, list } = useT();
+    const weekdays = list("picker.weekdays");
+    const months = list("picker.months");
     const rootRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
     const min = todayInBaku();
@@ -109,19 +97,19 @@ export function DatePicker({ id, value, onChange, invalid, describedBy }: Picker
             >
                 <Calendar className="shrink-0 text-quzetti-gold/70" size={18} />
                 <span className={value ? "text-white" : "text-white/35"}>
-                    {value ? formatAzDate(value) : "Tarix seçin"}
+                    {value ? formatDate(value, months) : t("reserve.pickDate")}
                 </span>
             </button>
             {open && (
                 <div
                     role="dialog"
-                    aria-label="Tarix seçimi"
+                    aria-label={t("reserve.dateDialog")}
                     className={`${panelClass} w-[min(100%,20rem)] p-4`}
                 >
                     <div className="mb-3 flex items-center justify-between">
                         <button
                             type="button"
-                            aria-label="Əvvəlki ay"
+                            aria-label={t("reserve.prevMonth")}
                             className="grid size-9 place-items-center rounded-full text-quzetti-gold hover:bg-white/5"
                             onClick={() =>
                                 setCursor((current) => {
@@ -133,11 +121,11 @@ export function DatePicker({ id, value, onChange, invalid, describedBy }: Picker
                             <ChevronLeft size={18} />
                         </button>
                         <p className="text-sm font-semibold tracking-wide text-white">
-                            {MONTHS[cursor.month]} {cursor.year}
+                            {months[cursor.month]} {cursor.year}
                         </p>
                         <button
                             type="button"
-                            aria-label="Növbəti ay"
+                            aria-label={t("reserve.nextMonth")}
                             className="grid size-9 place-items-center rounded-full text-quzetti-gold hover:bg-white/5"
                             onClick={() =>
                                 setCursor((current) => {
@@ -150,7 +138,7 @@ export function DatePicker({ id, value, onChange, invalid, describedBy }: Picker
                         </button>
                     </div>
                     <div className="grid grid-cols-7 gap-1 text-center">
-                        {WEEKDAYS.map((day) => (
+                        {weekdays.map((day) => (
                             <span key={day} className="pb-1 text-[10px] font-bold uppercase tracking-wider text-quzetti-gold/70">
                                 {day}
                             </span>
@@ -188,6 +176,7 @@ export function DatePicker({ id, value, onChange, invalid, describedBy }: Picker
 }
 
 export function TimePicker({ id, value, onChange, invalid, describedBy, date }: PickerProps & { date: string }) {
+    const { t } = useT();
     const rootRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
     const today = todayInBaku();
@@ -224,17 +213,17 @@ export function TimePicker({ id, value, onChange, invalid, describedBy, date }: 
             >
                 <Clock className="shrink-0 text-quzetti-gold/70" size={18} />
                 <span className={value ? "text-white" : "text-white/35"}>
-                    {value || "Saat seçin"}
+                    {value || t("reserve.pickTime")}
                 </span>
             </button>
             {open && (
                 <div
                     role="listbox"
-                    aria-label="Saat seçimi"
+                    aria-label={t("reserve.timeDialog")}
                     className={`${panelClass} quzetti-scroll max-h-64 w-full overflow-y-auto`}
                 >
                     {slots.length === 0 && (
-                        <p className="px-3 py-4 text-sm text-white/50">Bu gün üçün boş saat qalmayıb.</p>
+                        <p className="px-3 py-4 text-sm text-white/50">{t("reserve.noSlots")}</p>
                     )}
                     {slots.map((slot) => (
                         <button

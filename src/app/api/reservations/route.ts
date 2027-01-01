@@ -11,14 +11,14 @@ export async function POST(request: Request) {
     body = await request.json();
   } catch {
     return NextResponse.json(
-      { ok: false, error: "Sorğu JSON formatında olmalıdır." },
+      { ok: false, error: "submit" },
       { status: 400 },
     );
   }
 
   if (!body || typeof body !== "object") {
     return NextResponse.json(
-      { ok: false, error: "Rezervasiya məlumatı göndərilməyib." },
+      { ok: false, error: "form" },
       { status: 400 },
     );
   }
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Failed to persist reservation", error);
     return NextResponse.json(
-      { ok: false, error: "Rezervasiya saxlanılmadı. Bir az sonra yenidən cəhd edin." },
+      { ok: false, error: "submit" },
       { status: 500 },
     );
   }

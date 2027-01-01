@@ -2,18 +2,20 @@
 
 import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { useState, useRef } from 'react';
-import { Users, Send, CheckCircle2, Phone, User, Minus, Plus } from 'lucide-react';
+import { Users, Send, CheckCircle2, Phone, User, Minus, Plus, StickyNote } from 'lucide-react';
 import Image from 'next/image';
-import { GUEST_PRESETS, MAX_GUESTS, MIN_GUESTS, type ReservationFieldErrors } from '@/lib/reservations';
+import { GUEST_PRESETS, MAX_GUESTS, MAX_NOTES, MIN_GUESTS, validateReservation, type ReservationFieldErrors } from '@/lib/reservations';
 import { DatePicker, TimePicker } from '@/components/ReservationPickers';
+import { useT } from '@/components/LanguageProvider';
 import { cn } from '@/lib/utils';
 
 const fieldClass =
     "w-full bg-white/5 border border-white/10 rounded-xl pl-14 pr-4 py-3.5 text-white placeholder:text-white/30 focus:outline-none focus:border-quzetti-gold transition-colors";
 
-const emptyForm = { name: '', phone: '', date: '', guests: '2', time: '' };
+const emptyForm = { name: '', phone: '', date: '', guests: '2', time: '', notes: '' };
 
 export default function Reservation() {
+    const { t } = useT();
     const reduceMotion = useReducedMotion();
     const containerRef = useRef<HTMLElement>(null);
     const { scrollYProgress } = useScroll({
@@ -31,8 +33,16 @@ export default function Reservation() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSubmitting(true);
         setError(null);
+
+        const local = validateReservation(formData);
+        if (!local.ok) {
+            setFieldErrors(local.errors);
+            setError(t('errors.form'));
+            return;
+        }
+
+        setIsSubmitting(true);
         setFieldErrors({});
 
         try {
@@ -48,21 +58,21 @@ export default function Reservation() {
 
             if (!response.ok || !payload?.ok) {
                 setFieldErrors(payload?.errors ?? {});
-                setError(payload?.error ?? 'Rezervasiya göndərilmədi. Yenidən cəhd edin.');
+                setError(t(`errors.${payload?.error === 'form' ? 'form' : 'submit'}`));
                 return;
             }
 
             setIsSuccess(true);
             setFormData(emptyForm);
         } catch {
-            setError('Şəbəkə xətası. İnternet bağlantısını yoxlayıb yenidən cəhd edin.');
+            setError(t('errors.network'));
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <section ref={containerRef} id="reservation" className="relative overflow-x-hidden py-16 md:py-32 px-6 md:px-12 bg-quzetti-green">
+        <section ref={containerRef} id="reservation" className="relative overflow-hidden py-16 md:py-32 px-6 md:px-12 bg-quzetti-green">
             {/* Parallax Background Reveal */}
             <div className="absolute inset-0 z-0">
                 <motion.div style={reduceMotion ? undefined : { y }} className="absolute inset-0 h-[120%] -top-[10%]">
@@ -90,10 +100,10 @@ export default function Reservation() {
                         whileInView={{ opacity: 1, y: 0 }}
                         className="text-4xl md:text-6xl font-serif font-bold text-quzetti-gold mb-4"
                     >
-                        Masa Rezerv Edin
+                        {t('reserve.title')}
                     </motion.h2>
                     <p className="text-white/60 font-medium tracking-widest uppercase text-sm">
-                        Eksklüziv dad təcrübəsi üçün yerinizi indidən ayırın
+                        {t('reserve.subtitle')}
                     </p>
                 </div>
 
@@ -106,36 +116,38 @@ export default function Reservation() {
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
                                 onSubmit={handleSubmit}
+                                noValidate
                                 className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-7"
                             >
                                 <div className="space-y-2">
-                                    <label htmlFor="reservation-name" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Ad Soyad</label>
+                                    <label htmlFor="reservation-name" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">{t('reserve.name')}</label>
                                     <div className="relative">
                                         <User className="absolute left-6 top-1/2 -translate-y-1/2 text-quzetti-gold/50" size={18} />
                                         <input
                                             id="reservation-name"
-                                            required
                                             type="text"
                                             name="name"
                                             aria-invalid={!!fieldErrors.name}
                                             aria-describedby={fieldErrors.name ? 'reservation-name-error' : undefined}
                                             autoComplete="name"
-                                            placeholder="Adınız və Soyadınız"
+                                            placeholder={t('reserve.namePh')}
                                             value={formData.name}
-                                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, name: e.target.value });
+                                                if (fieldErrors.name) setFieldErrors({ ...fieldErrors, name: undefined });
+                                            }}
                                             className={fieldClass}
                                         />
                                     </div>
-                                    {fieldErrors.name && <p id="reservation-name-error" className="text-red-300 text-xs">{fieldErrors.name}</p>}
+                                    {fieldErrors.name && <p id="reservation-name-error" className="text-red-300 text-xs">{t(`errors.${fieldErrors.name}`)}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label htmlFor="reservation-phone" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Mobil Nömrə</label>
+                                    <label htmlFor="reservation-phone" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">{t('reserve.phone')}</label>
                                     <div className="relative">
                                         <Phone className="absolute left-6 top-1/2 -translate-y-1/2 text-quzetti-gold/50" size={18} />
                                         <input
                                             id="reservation-phone"
-                                            required
                                             type="tel"
                                             name="phone"
                                             aria-invalid={!!fieldErrors.phone}
@@ -143,15 +155,18 @@ export default function Reservation() {
                                             autoComplete="tel"
                                             placeholder="+994 (__) ___-__-__"
                                             value={formData.phone}
-                                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, phone: e.target.value });
+                                                if (fieldErrors.phone) setFieldErrors({ ...fieldErrors, phone: undefined });
+                                            }}
                                             className={fieldClass}
                                         />
                                     </div>
-                                    {fieldErrors.phone && <p id="reservation-phone-error" className="text-red-300 text-xs">{fieldErrors.phone}</p>}
+                                    {fieldErrors.phone && <p id="reservation-phone-error" className="text-red-300 text-xs">{t(`errors.${fieldErrors.phone}`)}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label htmlFor="reservation-date" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Tarix</label>
+                                    <label htmlFor="reservation-date" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">{t('reserve.date')}</label>
                                     <DatePicker
                                         id="reservation-date"
                                         value={formData.date}
@@ -159,11 +174,11 @@ export default function Reservation() {
                                         describedBy={fieldErrors.date ? 'reservation-date-error' : undefined}
                                         onChange={(date) => setFormData({ ...formData, date, time: '' })}
                                     />
-                                    {fieldErrors.date && <p id="reservation-date-error" className="text-red-300 text-xs">{fieldErrors.date}</p>}
+                                    {fieldErrors.date && <p id="reservation-date-error" className="text-red-300 text-xs">{t(`errors.${fieldErrors.date}`)}</p>}
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label htmlFor="reservation-time" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Saat</label>
+                                    <label htmlFor="reservation-time" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">{t('reserve.time')}</label>
                                     <TimePicker
                                         id="reservation-time"
                                         date={formData.date}
@@ -172,12 +187,12 @@ export default function Reservation() {
                                         describedBy={fieldErrors.time ? 'reservation-time-error' : undefined}
                                         onChange={(time) => setFormData({ ...formData, time })}
                                     />
-                                    {fieldErrors.time && <p id="reservation-time-error" className="text-red-300 text-xs">{fieldErrors.time}</p>}
+                                    {fieldErrors.time && <p id="reservation-time-error" className="text-red-300 text-xs">{t(`errors.${fieldErrors.time}`)}</p>}
                                 </div>
 
                                 <div className="space-y-3 md:col-span-2">
-                                    <label htmlFor="reservation-guests" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">Qonaq Sayı</label>
-                                    <div className="flex flex-wrap gap-2" role="group" aria-label="Hazır seçimlər">
+                                    <label htmlFor="reservation-guests" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">{t('reserve.guests')}</label>
+                                    <div className="flex flex-wrap gap-2" role="group" aria-label={t('reserve.presets')}>
                                         {GUEST_PRESETS.map((option) => (
                                             <button
                                                 key={option.value}
@@ -200,7 +215,7 @@ export default function Reservation() {
                                         <div className="flex items-center rounded-xl border border-white/10 bg-white/5">
                                             <button
                                                 type="button"
-                                                aria-label="Bir nəfər az"
+                                                aria-label={t('reserve.minus')}
                                                 className="grid size-11 place-items-center text-quzetti-gold hover:bg-white/5"
                                                 onClick={() => {
                                                     const current = formData.guests === "10+" ? 10 : Number(formData.guests);
@@ -230,7 +245,7 @@ export default function Reservation() {
                                             />
                                             <button
                                                 type="button"
-                                                aria-label="Bir nəfər çox"
+                                                aria-label={t('reserve.plus')}
                                                 className="grid size-11 place-items-center text-quzetti-gold hover:bg-white/5"
                                                 onClick={() => {
                                                     if (formData.guests === "10+") return;
@@ -243,11 +258,35 @@ export default function Reservation() {
                                             </button>
                                         </div>
                                     </div>
-                                    {fieldErrors.guests && <p id="reservation-guests-error" className="text-red-300 text-xs">{fieldErrors.guests}</p>}
+                                    {fieldErrors.guests && <p id="reservation-guests-error" className="text-red-300 text-xs">{t(`errors.${fieldErrors.guests}`)}</p>}
+                                </div>
+
+                                <div className="space-y-2 md:col-span-2">
+                                    <label htmlFor="reservation-notes" className="text-quzetti-gold text-xs font-bold uppercase tracking-widest">{t('reserve.notes')}</label>
+                                    <div className="relative">
+                                        <StickyNote className="absolute left-6 top-4 text-quzetti-gold/50" size={18} aria-hidden />
+                                        <textarea
+                                            id="reservation-notes"
+                                            name="notes"
+                                            rows={3}
+                                            maxLength={MAX_NOTES}
+                                            aria-invalid={!!fieldErrors.notes}
+                                            aria-describedby={fieldErrors.notes ? 'reservation-notes-error' : undefined}
+                                            placeholder={t('reserve.notesPh')}
+                                            value={formData.notes}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, notes: e.target.value });
+                                                if (fieldErrors.notes) setFieldErrors({ ...fieldErrors, notes: undefined });
+                                            }}
+                                            className="w-full resize-y bg-white/5 border border-white/10 rounded-xl pl-14 pr-4 py-3.5 text-white placeholder:text-white/30 focus:outline-none focus:border-quzetti-gold transition-colors min-h-[6.5rem]"
+                                        />
+                                    </div>
+                                    {fieldErrors.notes && <p id="reservation-notes-error" className="text-red-300 text-xs">{t(`errors.${fieldErrors.notes}`)}</p>}
                                 </div>
 
                                 <div className="flex items-end md:col-span-2">
                                     <motion.button
+                                        type="submit"
                                         whileHover={{ scale: 1.02 }}
                                         whileTap={{ scale: 0.98 }}
                                         disabled={isSubmitting}
@@ -258,7 +297,7 @@ export default function Reservation() {
                                         ) : (
                                             <>
                                                 <Send size={18} />
-                                                TƏSDİQLƏ
+                                                {t('reserve.submit')}
                                             </>
                                         )}
                                     </motion.button>
@@ -288,8 +327,8 @@ export default function Reservation() {
                                         </motion.div>
                                     </div>
                                 </div>
-                                <h3 className="text-3xl font-serif font-bold text-white mb-4">Müraciətiniz Qəbul Olundu!</h3>
-                                <p className="text-white/60 mb-8">Rezervasiya sorğunuz qeydə alındı. Təsdiq üçün restoran sizinlə əlaqə saxlaya bilər.</p>
+                                <h3 className="text-3xl font-serif font-bold text-white mb-4">{t('reserve.successTitle')}</h3>
+                                <p className="text-white/60 mb-8">{t('reserve.successBody')}</p>
                                 <button
                                     onClick={() => {
                                         setIsSuccess(false);
@@ -298,7 +337,7 @@ export default function Reservation() {
                                     }}
                                     className="px-8 py-3 border border-quzetti-gold text-quzetti-gold rounded-lg hover:bg-quzetti-gold hover:text-quzetti-green transition-all"
                                 >
-                                    Yeni Rezervasiya
+                                    {t('reserve.again')}
                                 </button>
                             </motion.div>
                         )}
