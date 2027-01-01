@@ -25,7 +25,7 @@ export const menuCategories = [
 ] as const;
 
 export type MenuCategory = (typeof menuCategories)[number];
-export type MenuDrinkFX = "tea" | "cola" | "maxito" | "sparkle" | "foam";
+export type MenuDrinkFX = "tea" | "cola" | "sparkle" | "foam";
 
 export type MenuDish = {
   id: number;
