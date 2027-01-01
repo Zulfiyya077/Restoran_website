@@ -71,7 +71,7 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
     return {
       x, y: butterfly ? h * (0.15 + random() * 0.55) : y,
       z,
-      size: butterfly ? 20 + random() * 8 : flower ? 12 + random() * 6 : 5 + z * 8,
+      size: butterfly ? 11 + random() * 5 : flower ? 12 + random() * 6 : 5 + z * 8,
       vx: butterfly ? 0.45 + random() * 0.4 : flower ? (random() - 0.5) * 0.12 : (random() - 0.4) * 0.45,
       vy: butterfly ? 0.05 + random() * 0.18 : flower ? (random() - 0.5) * 0.08 : 0.22 + z * 0.55,
       rot: random() * Math.PI * 2,
@@ -210,18 +210,23 @@ function drawButterfly(ctx: CanvasRenderingContext2D, p: Particle, t: number) {
   ctx.globalAlpha = p.alpha;
 
   const palettes = [
-    { top: "#5B8FBF", bottom: "#F4E4E8", edge: "#1E3A4A", spot: "#F6E7C1" },
-    { top: "#D9899A", bottom: "#FFF8F2", edge: "#6A2A38", spot: "#2D4A43" },
-    { top: "#E07A3A", bottom: "#F6E7C1", edge: "#5C2A10", spot: "#2A1A10" },
+    { top: "#3D8BDB", bottom: "#F7C6E0", edge: "#16324A", spot: "#FFE27A" },
+    { top: "#E85A9B", bottom: "#FFF1A8", edge: "#6A1848", spot: "#7CFFD0" },
+    { top: "#FF7A1A", bottom: "#FFE56B", edge: "#5C2208", spot: "#2D1A10" },
+    { top: "#8B5CF6", bottom: "#F5C6FF", edge: "#3B1466", spot: "#FDE68A" },
+    { top: "#14B8A6", bottom: "#BBF7D0", edge: "#134E4A", spot: "#FB7185" },
+    { top: "#F43F5E", bottom: "#FDE68A", edge: "#7F1D1D", spot: "#38BDF8" },
+    { top: "#84CC16", bottom: "#FEF9C3", edge: "#365314", spot: "#C026D3" },
+    { top: "#F59E0B", bottom: "#FBCFE8", edge: "#78350F", spot: "#22D3EE" },
   ];
-  const c = palettes[Math.floor(p.z * palettes.length)] ?? palettes[0];
+  const c = palettes[Math.floor((p.z * 0.97 + p.phase * 0.13) * palettes.length) % palettes.length] ?? palettes[0];
 
   const wing = (side: number) => {
     ctx.save();
     ctx.scale(side * flap, 1);
     ctx.fillStyle = c.top;
     ctx.strokeStyle = c.edge;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.moveTo(0, -s * 0.05);
     ctx.bezierCurveTo(s * 0.35, -s * 1.15, s * 1.35, -s * 0.95, s * 1.28, -s * 0.18);
@@ -259,7 +264,7 @@ function drawButterfly(ctx: CanvasRenderingContext2D, p: Particle, t: number) {
   ctx.ellipse(0, -s * 0.28, s * 0.16, s * 0.18, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = "#161410";
-  ctx.lineWidth = 1.15;
+  ctx.lineWidth = 0.9;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(0, -s * 0.4);
