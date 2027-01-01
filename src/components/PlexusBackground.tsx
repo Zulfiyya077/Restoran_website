@@ -4,34 +4,53 @@ import React, { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-function PlexusParticles({ count = 100 }) {
+function createRng(seed: number) {
+    let state = seed >>> 0;
+    return () => {
+        state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+        return state / 4294967296;
+    };
+}
+
+function createPlexusState(count: number) {
+    const random = createRng(0x51ed ^ count);
+    const positions = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+
+    for (let i = 0; i < count; i++) {
+        positions[i * 3] = (random() - 0.5) * 10;
+        positions[i * 3 + 1] = (random() - 0.5) * 10;
+        positions[i * 3 + 2] = (random() - 0.5) * 10;
+        velocities[i * 3] = (random() - 0.5) * 0.01;
+        velocities[i * 3 + 1] = (random() - 0.5) * 0.01;
+        velocities[i * 3 + 2] = (random() - 0.5) * 0.01;
+    }
+
+    return { positions, velocities };
+}
+
+function PlexusParticles({ count = 100 }: { count?: number }) {
     const pointsRef = useRef<THREE.Points>(null);
     const linesRef = useRef<THREE.LineSegments>(null);
+    const simRef = useRef<{ positions: Float32Array; velocities: Float32Array } | null>(null);
+    const initial = useMemo(() => createPlexusState(count), [count]);
 
-    const particles = useMemo(() => {
-        const temp = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) {
-            temp[i * 3] = (Math.random() - 0.5) * 10;
-            temp[i * 3 + 1] = (Math.random() - 0.5) * 10;
-            temp[i * 3 + 2] = (Math.random() - 0.5) * 10;
-        }
-        return temp;
-    }, [count]);
-
-    const velocities = useMemo(() => {
-        const temp = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) {
-            temp[i * 3] = (Math.random() - 0.5) * 0.01;
-            temp[i * 3 + 1] = (Math.random() - 0.5) * 0.01;
-            temp[i * 3 + 2] = (Math.random() - 0.5) * 0.01;
-        }
-        return temp;
-    }, [count]);
-
-    useFrame((state) => {
+    useFrame(() => {
         if (!pointsRef.current || !linesRef.current) return;
 
-        const positions = pointsRef.current.geometry.attributes.position.array as Float32Array;
+        if (!simRef.current) {
+            simRef.current = {
+                positions: initial.positions.slice(),
+                velocities: initial.velocities.slice(),
+            };
+            pointsRef.current.geometry.setAttribute(
+                "position",
+                new THREE.BufferAttribute(simRef.current.positions, 3),
+            );
+        }
+
+        const positions = simRef.current.positions;
+        const velocities = simRef.current.velocities;
         const linePositions: number[] = [];
         const maxDistanceSq = 2.25; // 1.5 * 1.5
 
@@ -40,12 +59,10 @@ function PlexusParticles({ count = 100 }) {
             positions[i * 3 + 1] += velocities[i * 3 + 1];
             positions[i * 3 + 2] += velocities[i * 3 + 2];
 
-            // Boundary check
             if (Math.abs(positions[i * 3]) > 5) velocities[i * 3] *= -1;
             if (Math.abs(positions[i * 3 + 1]) > 5) velocities[i * 3 + 1] *= -1;
             if (Math.abs(positions[i * 3 + 2]) > 5) velocities[i * 3 + 2] *= -1;
 
-            // Lines - Simplified N^2 loop
             for (let j = i + 1; j < count; j++) {
                 const dx = positions[i * 3] - positions[j * 3];
                 const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
@@ -60,7 +77,7 @@ function PlexusParticles({ count = 100 }) {
         }
 
         pointsRef.current.geometry.attributes.position.needsUpdate = true;
-        linesRef.current.geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+        linesRef.current.geometry.setAttribute("position", new THREE.Float32BufferAttribute(linePositions, 3));
     });
 
     return (
@@ -70,9 +87,9 @@ function PlexusParticles({ count = 100 }) {
                     <bufferAttribute
                         attach="attributes-position"
                         count={count}
-                        array={particles}
+                        array={initial.positions}
                         itemSize={3}
-                        args={[particles, 3]}
+                        args={[initial.positions, 3]}
                     />
                 </bufferGeometry>
                 <pointsMaterial color="#CBB26A" size={0.05} transparent opacity={0.6} />
