@@ -3,14 +3,23 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { ChevronRight, ArrowRight } from 'lucide-react';
+import { ChevronRight, ArrowRight, Layers } from 'lucide-react';
+import { dishLayers } from '@/lib/dish-layers';
+
+const DishExplorer = dynamic(() => import('@/components/DishExplorer'), { ssr: false });
 
 const categories = [
     "Bütün", "Başlanğıc", "Şorbalar", "Salatlar", "Kabablar", "Əsas yeməklər", "Suşi", "Desert", "Bar"
 ];
 
 const menuItems = [
+    // Demo: qatlara ayrılan yeməklər (src/lib/dish-layers.ts)
+    { name: "Quzu tikə kabab", price: "10.50", category: "Kabablar", image: "/images/menu/layers/kebab/card.webp" },
+    { name: "Hamburger", category: "Əsas yeməklər", image: "/images/menu/layers/hamburger/card.webp" },
+    { name: "Tərəvəz salatı", category: "Salatlar", image: "/images/menu/layers/salat/card.webp" },
+
     // Başlanğıc
     { name: "Blinçik ət ilə", price: "4.50", category: "Başlanğıc", image: "/images/menu/blinchik.png" },
     { name: "Zeytun çeşidləri", price: "4.00", category: "Başlanğıc", image: "/images/menu/zeytun.png" },
@@ -29,7 +38,6 @@ const menuItems = [
     // Kabablar
     { name: "Toyuq ətindən lülə", price: "7.50", category: "Kabablar", image: "/images/menu/kebab.png" },
     { name: "Toyuq flesindən kabab", price: "5.50", category: "Kabablar", image: "/images/menu/kebab.png" },
-    { name: "Quzu tikə kabab", price: "10.50", category: "Kabablar", image: "/images/menu/kebab.png" },
     { name: "Quzu ətindən lülə", price: "10.00", category: "Kabablar", image: "/images/menu/kebab.png" },
 
     // Əsas yeməklər
@@ -66,6 +74,7 @@ const menuItems = [
 export default function Menu() {
     const [activeCategory, setActiveCategory] = useState("Bütün");
     const [showFullMenu, setShowFullMenu] = useState(false);
+    const [openDish, setOpenDish] = useState<string | null>(null);
 
     const filteredItems = activeCategory === "Bütün"
         ? menuItems
@@ -146,9 +155,9 @@ export default function Menu() {
                                             </h3>
                                             <div className="flex flex-col items-end">
                                                 <span className="text-quzetti-gold font-bold text-xl">
-                                                    {item.price}
+                                                    {item.price ?? "Demo"}
                                                 </span>
-                                                <span className="text-[10px] text-quzetti-gold/50 font-bold -mt-1 uppercase tracking-tighter">AZN</span>
+                                                {item.price && <span className="text-[10px] text-quzetti-gold/50 font-bold -mt-1 uppercase tracking-tighter">AZN</span>}
                                             </div>
                                         </div>
                                         <div className="w-full h-px bg-white/5 mb-6 group-hover:bg-quzetti-gold/20 transition-colors" />
@@ -158,13 +167,25 @@ export default function Menu() {
 
                                         {/* Hover Arrow Indicator */}
                                         <div className="mt-8 flex justify-end">
-                                            <motion.div
-                                                initial={{ opacity: 0, x: -10 }}
-                                                whileHover={{ opacity: 1, x: 0 }}
-                                                className="text-quzetti-gold flex items-center gap-2 text-[10px] font-bold tracking-[0.3em] uppercase"
-                                            >
-                                                Ətraflı Bax <ArrowRight size={14} />
-                                            </motion.div>
+                                            {dishLayers[item.name] ? (
+                                                <button
+                                                    type="button"
+                                                    aria-haspopup="dialog"
+                                                    aria-label={`${item.name}: tərkibinə bax`}
+                                                    onClick={() => setOpenDish(item.name)}
+                                                    className="min-h-11 px-5 rounded-full border border-quzetti-gold/50 text-quzetti-gold text-sm font-medium flex items-center gap-2 hover:bg-quzetti-gold hover:text-quzetti-green transition-colors"
+                                                >
+                                                    Tərkibinə bax <Layers size={16} aria-hidden />
+                                                </button>
+                                            ) : (
+                                                <motion.div
+                                                    initial={{ opacity: 0, x: -10 }}
+                                                    whileHover={{ opacity: 1, x: 0 }}
+                                                    className="text-quzetti-gold flex items-center gap-2 text-[10px] font-bold tracking-[0.3em] uppercase"
+                                                >
+                                                    Ətraflı Bax <ArrowRight size={14} />
+                                                </motion.div>
+                                            )}
                                         </div>
                                     </div>
                                 </motion.div>
@@ -187,6 +208,15 @@ export default function Menu() {
                     </div>
                 )}
             </div>
+
+            {openDish && (
+                <DishExplorer
+                    selected={openDish}
+                    fallbackImage={menuItems.find(item => item.name === openDish)?.image ?? ""}
+                    onSelect={setOpenDish}
+                    onClose={() => setOpenDish(null)}
+                />
+            )}
         </section>
     );
 }
