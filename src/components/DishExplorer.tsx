@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { AnimatePresence, animate, motion, useAnimationFrame, useIsPresent, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { LoaderCircle, X } from 'lucide-react';
 import Image, { getImageProps } from 'next/image';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { dishLayers, plate, type DishLayer } from '@/lib/dish-layers';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +12,12 @@ const SPREAD = 900;
 const ASSEMBLED_SCALE = 1.25;
 const INTRO_DELAY = 0.5;
 const STAGGER = 0.08;
+const LOOK_DOWN = 20;
+const ORBIT = 11;
+const ORBIT_MS = 1400;
+const TILT_X = 6;
+const TILT_Y = 9;
+const Z_STEP = 82;
 
 const u = (units: number) => `calc(var(--u) * ${units})`;
 
@@ -191,13 +197,21 @@ function Stage({ view, layers, onActivate, onToggle }: StageProps) {
         const rest = 1 - v;
         return `translate(calc((50cqw - var(--cx)) * ${rest}), calc(var(--u) * ${-lift * rest})) scale(${1 + (ASSEMBLED_SCALE - 1) * rest})`;
     });
+    const lookDown = useTransform(spread, (v) => (reduced ? 0 : v * LOOK_DOWN));
+    const orbitY = useOrbit(exploded, reduced);
+    const { tiltX, tiltY, onPointerMove, onPointerLeave, onPointerUp } = usePointerTilt(exploded, reduced);
+    const rotateX = useTransform([lookDown, tiltX], ([look, tilt]: number[]) => look + tilt);
+    const rotateY = useTransform([orbitY, tiltY], ([orbit, tilt]: number[]) => orbit + tilt);
 
     return (
         <div
             inert={!isPresent}
             style={units}
+            onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
+            onPointerUp={onPointerUp}
             className={cn(
-                "absolute inset-0 [--names:138px] [--line:10px]",
+                "dish-explorer-scene absolute inset-0 [--names:138px] [--line:10px]",
                 "[--u:min(100cqh/var(--total),(100cqw-var(--names))/(480+var(--half)))]",
                 "[--cx:calc((100cqw-var(--names)-(480+var(--half))*var(--u))/2+480*var(--u)+6px)]",
                 "md:[--names:206px] md:[--line:36px] landscape:[--names:190px] landscape:[--line:28px] lg:landscape:[--line:60px] lg:landscape:[--names:250px]",
@@ -207,64 +221,70 @@ function Stage({ view, layers, onActivate, onToggle }: StageProps) {
         >
             <motion.div
                 style={{ transform, left: 'var(--cx)', top: 'calc(50cqh + var(--u) * var(--rise))' }}
-                className="absolute size-0 will-change-transform"
+                className="dish-explorer-anchor absolute size-0 will-change-transform"
             >
-                <Image
-                    {...imageProps(plate)}
-                    alt=""
-                    decoding="sync"
-                    draggable={false}
-                    className="absolute max-w-none select-none"
-                    style={{ width: u(plate.width), height: u(plate.height), left: u(-plate.width / 2), top: u(-plateHalf) }}
-                />
-                {layers.map((layer, i) => (
-                    <Layer
-                        key={layer.name}
-                        layer={layer}
-                        offset={gap * (i + 1) / layer.height * 100}
-                        delay={layerDelay(i)}
-                        phase={i}
-                        exploded={exploded}
-                        active={active === i}
-                        reduced={reduced}
-                        onHover={() => exploded && onActivate(i)}
-                        onPress={() => exploded ? onActivate(i) : onToggle()}
+                <motion.div
+                    style={{ rotateX, rotateY }}
+                    className="dish-explorer-stack absolute size-0 will-change-transform"
+                >
+                    <Image
+                        {...imageProps(plate)}
+                        alt=""
+                        decoding="sync"
+                        draggable={false}
+                        className="absolute max-w-none select-none"
+                        style={{ width: u(plate.width), height: u(plate.height), left: u(-plate.width / 2), top: u(-plateHalf) }}
                     />
-                ))}
-                <ul aria-label="Tərkibi">
-                    {layers.map((layer, i) => {
-                        const isActive = active === i;
-                        const centre = layer.bottom + gap * (i + 1) + layer.height * 0.52;
-                        const delay = reduced ? 0 : 0.3 + layerDelay(i);
-                        return (
-                            <li
-                                key={layer.name}
-                                style={{ bottom: u(centre), transitionDelay: exploded ? `${delay}s` : '0s' }}
-                                className={cn("absolute left-0 h-0 transition-[opacity,visibility] duration-300 starting:opacity-0", !exploded && "invisible opacity-0 duration-150")}
-                            >
-                                <span
-                                    aria-hidden
-                                    style={{ left: `calc(${u(layer.width / 2)} + 4px)`, width: `calc(${u(half - layer.width / 2)} + var(--line))` }}
-                                    className={cn("absolute h-px transition-colors", isActive ? "bg-quzetti-gold" : "bg-white/15")}
-                                />
-                                <button
-                                    type="button"
-                                    aria-pressed={isActive}
-                                    onClick={() => onActivate(i)}
-                                    onFocus={() => onActivate(i)}
-                                    onPointerMove={(e) => e.pointerType === 'mouse' && onActivate(i)}
-                                    style={{ left: `calc(${u(half)} + var(--line) + 4px)` }}
-                                    className={cn(
-                                        "absolute -top-[22px] flex min-h-11 w-max max-w-[116px] items-center rounded-lg px-1.5 text-left text-[13px] font-medium leading-tight transition-colors md:max-w-none md:text-base landscape:max-w-none lg:text-lg focus-visible:outline-2 focus-visible:outline-quzetti-gold-light",
-                                        isActive ? "text-quzetti-gold" : "text-white/80"
-                                    )}
+                    {layers.map((layer, i) => (
+                        <Layer
+                            key={layer.name}
+                            layer={layer}
+                            offset={gap * (i + 1) / layer.height * 100}
+                            depth={reduced ? 0 : Z_STEP * (i + 1)}
+                            delay={layerDelay(i)}
+                            phase={i}
+                            exploded={exploded}
+                            active={active === i}
+                            reduced={reduced}
+                            onHover={() => exploded && onActivate(i)}
+                            onPress={() => exploded ? onActivate(i) : onToggle()}
+                        />
+                    ))}
+                    <ul aria-label="Tərkibi">
+                        {layers.map((layer, i) => {
+                            const isActive = active === i;
+                            const centre = layer.bottom + gap * (i + 1) + layer.height * 0.52;
+                            const delay = reduced ? 0 : 0.3 + layerDelay(i);
+                            return (
+                                <li
+                                    key={layer.name}
+                                    style={{ bottom: u(centre), transitionDelay: exploded ? `${delay}s` : '0s' }}
+                                    className={cn("absolute left-0 h-0 transition-[opacity,visibility] duration-300 starting:opacity-0", !exploded && "invisible opacity-0 duration-150")}
                                 >
-                                    {layer.name}
-                                </button>
-                            </li>
-                        );
-                    }).reverse()}
-                </ul>
+                                    <span
+                                        aria-hidden
+                                        style={{ left: `calc(${u(layer.width / 2)} + 4px)`, width: `calc(${u(half - layer.width / 2)} + var(--line))` }}
+                                        className={cn("absolute h-px transition-colors", isActive ? "bg-quzetti-gold" : "bg-white/15")}
+                                    />
+                                    <button
+                                        type="button"
+                                        aria-pressed={isActive}
+                                        onClick={() => onActivate(i)}
+                                        onFocus={() => onActivate(i)}
+                                        onPointerMove={(e) => e.pointerType === 'mouse' && onActivate(i)}
+                                        style={{ left: `calc(${u(half)} + var(--line) + 4px)` }}
+                                        className={cn(
+                                            "absolute -top-[22px] flex min-h-11 w-max max-w-[116px] items-center rounded-lg px-1.5 text-left text-[13px] font-medium leading-tight transition-colors md:max-w-none md:text-base landscape:max-w-none lg:text-lg focus-visible:outline-2 focus-visible:outline-quzetti-gold-light",
+                                            isActive ? "text-quzetti-gold" : "text-white/80"
+                                        )}
+                                    >
+                                        {layer.name}
+                                    </button>
+                                </li>
+                            );
+                        }).reverse()}
+                    </ul>
+                </motion.div>
             </motion.div>
         </div>
     );
@@ -273,6 +293,7 @@ function Stage({ view, layers, onActivate, onToggle }: StageProps) {
 type LayerProps = {
     layer: DishLayer;
     offset: number;
+    depth: number;
     delay: number;
     phase: number;
     exploded: boolean;
@@ -282,17 +303,21 @@ type LayerProps = {
     onPress: () => void;
 };
 
-function Layer({ layer, offset, delay, phase, exploded, active, reduced, onHover, onPress }: LayerProps) {
+function Layer({ layer, offset, depth, delay, phase, exploded, active, reduced, onHover, onPress }: LayerProps) {
     const spread = useSpread(exploded, delay, reduced);
-    const y = useTransform(spread, (v) => `${-v * offset}%`);
+    const transform = useTransform(spread, (v) => {
+        const liftY = `${-v * offset}%`;
+        if (!depth) return `translateY(${liftY})`;
+        return `translate3d(0, ${liftY}, calc(var(--u) * ${v * depth}))`;
+    });
     const contactShadow = useTransform(spread, [0, 0.25], [1, 0]);
     const castShadow = useTransform(spread, [0.2, 1], [0, 1]);
     const floating = exploded && !reduced;
 
     return (
         <motion.div
-            style={{ y, width: u(layer.width), height: u(layer.height), left: u(-layer.width / 2), bottom: u(layer.bottom) }}
-            className="pointer-events-none absolute will-change-transform"
+            style={{ transform, width: u(layer.width), height: u(layer.height), left: u(-layer.width / 2), bottom: u(layer.bottom), zIndex: phase }}
+            className="pointer-events-none absolute will-change-transform [transform-style:preserve-3d]"
         >
             <motion.div
                 className="pointer-events-none absolute inset-0"
@@ -325,6 +350,74 @@ function Layer({ layer, offset, delay, phase, exploded, active, reduced, onHover
             />
         </motion.div>
     );
+}
+
+/** Gentle yaw that grows with the explode spring and can reverse mid-swing. */
+function useOrbit(exploded: boolean, reduced: boolean) {
+    const amount = useMotionValue(0);
+    const orbitY = useMotionValue(0);
+
+    useEffect(() => {
+        if (reduced) {
+            amount.jump(0);
+            orbitY.jump(0);
+            return;
+        }
+        const controls = animate(amount, exploded ? 1 : 0, {
+            type: 'spring',
+            stiffness: exploded ? 70 : 110,
+            damping: exploded ? 16 : 20,
+            restDelta: 0.0005,
+            restSpeed: 0.005,
+        });
+        return () => controls.stop();
+    }, [amount, orbitY, exploded, reduced]);
+
+    useAnimationFrame((t) => {
+        if (reduced) {
+            orbitY.set(0);
+            return;
+        }
+        orbitY.set(Math.sin(t / ORBIT_MS) * ORBIT * amount.get());
+    });
+
+    return orbitY;
+}
+
+/** Pointer offset in degrees; springs back when the pointer leaves or the dish is assembled. */
+function usePointerTilt(exploded: boolean, reduced: boolean) {
+    const aimX = useMotionValue(0);
+    const aimY = useMotionValue(0);
+    const tiltY = useSpring(aimX, { stiffness: 160, damping: 20, restDelta: 0.01 });
+    const tiltX = useSpring(aimY, { stiffness: 160, damping: 20, restDelta: 0.01 });
+
+    useEffect(() => {
+        if (!exploded || reduced) {
+            aimX.set(0);
+            aimY.set(0);
+        }
+    }, [aimX, aimY, exploded, reduced]);
+
+    const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+        if (!exploded || reduced) return;
+        const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+        if (!width || !height) return;
+        const nx = Math.max(-1, Math.min(1, ((e.clientX - left) / width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((e.clientY - top) / height) * 2 - 1));
+        aimX.set(nx * TILT_Y);
+        aimY.set(-ny * TILT_X);
+    };
+
+    const rest = () => {
+        aimX.set(0);
+        aimY.set(0);
+    };
+
+    const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== 'mouse') rest();
+    };
+
+    return { tiltX, tiltY, onPointerMove, onPointerLeave: rest, onPointerUp };
 }
 
 /** 0 is assembled, 1 is separated. An interrupted spring turns around at once, keeping its speed. */
