@@ -1,11 +1,22 @@
-export const GUEST_OPTIONS = [
-  { value: "2", label: "2 Nəfərlik" },
-  { value: "4", label: "4 Nəfərlik" },
-  { value: "6", label: "6 Nəfərlik" },
-  { value: "10+", label: "VİP Zal (10+)" },
+export const MIN_GUESTS = 1;
+export const MAX_GUESTS = 20;
+
+export const GUEST_PRESETS = [
+  { value: "2", label: "2" },
+  { value: "4", label: "4" },
+  { value: "6", label: "6" },
+  { value: "8", label: "8" },
+  { value: "10+", label: "VIP 10+" },
 ] as const;
 
-export type GuestValue = (typeof GUEST_OPTIONS)[number]["value"];
+export type GuestValue = string;
+
+export function isValidGuests(value: string): boolean {
+  if (value === "10+") return true;
+  if (!/^[1-9]\d?$/.test(value)) return false;
+  const count = Number(value);
+  return count >= MIN_GUESTS && count <= MAX_GUESTS;
+}
 
 export type ReservationInput = {
   name: string;
@@ -21,8 +32,6 @@ export type ReservationRecord = ReservationInput & {
 };
 
 export type ReservationFieldErrors = Partial<Record<keyof ReservationInput, string>>;
-
-const GUEST_VALUES = new Set<string>(GUEST_OPTIONS.map((option) => option.value));
 
 export function todayInBaku(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -91,8 +100,8 @@ export function validateReservation(
   }
 
   const guests = typeof input.guests === "string" ? input.guests.trim() : "";
-  if (!GUEST_VALUES.has(guests)) {
-    errors.guests = "Qonaq sayını seçin.";
+  if (!isValidGuests(guests)) {
+    errors.guests = `Qonaq sayı ${MIN_GUESTS}–${MAX_GUESTS} nəfər və ya VIP 10+ olmalıdır.`;
   }
 
   const time = typeof input.time === "string" ? input.time.trim() : "";

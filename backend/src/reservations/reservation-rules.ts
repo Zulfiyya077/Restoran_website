@@ -1,7 +1,15 @@
 // Same rules as the site's `src/lib/reservations.ts`. Change both together
 // until the form is switched over to this API.
 
-export const GUEST_VALUES = ['2', '4', '6', '10+'];
+export const MIN_GUESTS = 1;
+export const MAX_GUESTS = 20;
+
+export function isValidGuests(value: string): boolean {
+  if (value === '10+') return true;
+  if (!/^[1-9]\d?$/.test(value)) return false;
+  const count = Number(value);
+  return count >= MIN_GUESTS && count <= MAX_GUESTS;
+}
 
 export function todayInBaku(): string {
   return new Intl.DateTimeFormat('en-CA', {
