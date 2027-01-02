@@ -53,7 +53,7 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
   const phone = w < 768;
 
   if (season === "qis") {
-    const size = phone ? 3.2 + z * 7.2 : 0.7 + z * 4.2;
+    const size = phone ? 1.1 + z * 3.4 : 0.7 + z * 4.2;
     return {
       x, y, z, size,
       vx: (random() - 0.35) * (0.15 + z * 0.45),
@@ -61,8 +61,8 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
       rot: random() * Math.PI,
       spin: (random() - 0.5) * 0.03 * z,
       phase: random() * Math.PI * 2,
-      kind: z > 0.5 ? 1 : 0,
-      alpha: phone ? 0.5 + z * 0.45 : 0.18 + z * 0.62,
+      kind: z > 0.72 ? 1 : 0,
+      alpha: phone ? 0.28 + z * 0.42 : 0.18 + z * 0.62,
     };
   }
 
@@ -491,8 +491,7 @@ function countFor(season: Season, small: boolean): number {
     season === "qis" ? 95 :
     season === "yaz" ? 28 :
     18;
-  if (!small) return n;
-  return season === "qis" ? Math.round(n * 0.95) : Math.round(n * 0.8);
+  return small ? Math.round(n * 0.8) : n;
 }
 
 export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): SeasonalScene {
