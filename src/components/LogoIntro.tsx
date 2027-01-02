@@ -11,6 +11,14 @@ function subscribe() {
     return () => undefined;
 }
 
+function introAlreadySeen(): boolean {
+    try {
+        return sessionStorage.getItem(KEY) === "1";
+    } catch {
+        return false;
+    }
+}
+
 export default function LogoIntro() {
     const { t } = useT();
     const mounted = useSyncExternalStore(subscribe, () => true, () => false);
@@ -26,15 +34,11 @@ export default function LogoIntro() {
         setOpen(false);
     };
 
-    const shouldPlay =
-        mounted &&
-        open &&
-        !reduced &&
-        (typeof window === "undefined" || sessionStorage.getItem(KEY) !== "1");
+    const shouldPlay = mounted && open && !introAlreadySeen();
 
     useEffect(() => {
         if (!shouldPlay) return;
-        const timer = window.setTimeout(dismiss, 3400);
+        const timer = window.setTimeout(dismiss, reduced ? 2000 : 3400);
         const onKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") dismiss();
         };
@@ -43,7 +47,7 @@ export default function LogoIntro() {
             window.clearTimeout(timer);
             window.removeEventListener("keydown", onKey);
         };
-    }, [shouldPlay]);
+    }, [shouldPlay, reduced]);
 
     return (
         <AnimatePresence>
