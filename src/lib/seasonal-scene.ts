@@ -19,6 +19,7 @@ type Box = { x: number; y: number; w: number; h: number };
 export type SeasonalScene = {
   setSeason: (season: Season) => void;
   setEnabled: (enabled: boolean) => void;
+  setSlow: (slow: boolean) => void;
   destroy: () => void;
 };
 
@@ -49,9 +50,10 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
   const z = random();
   const x = random() * w;
   const y = fromTop ? -30 - random() * 90 : random() * h;
+  const phone = w < 768;
 
   if (season === "qis") {
-    const size = 0.7 + z * 4.2;
+    const size = phone ? 3.2 + z * 7.2 : 0.7 + z * 4.2;
     return {
       x, y, z, size,
       vx: (random() - 0.35) * (0.15 + z * 0.45),
@@ -59,8 +61,8 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
       rot: random() * Math.PI,
       spin: (random() - 0.5) * 0.03 * z,
       phase: random() * Math.PI * 2,
-      kind: z > 0.62 ? 1 : 0,
-      alpha: 0.18 + z * 0.62,
+      kind: z > 0.5 ? 1 : 0,
+      alpha: phone ? 0.5 + z * 0.45 : 0.18 + z * 0.62,
     };
   }
 
@@ -71,7 +73,7 @@ function spawn(season: Season, w: number, h: number, random: () => number, fromT
     return {
       x, y: butterfly ? h * (0.15 + random() * 0.55) : y,
       z,
-      size: butterfly ? 11 + random() * 5 : flower ? 12 + random() * 6 : 5 + z * 8,
+      size: butterfly ? (phone ? 14 : 11) + random() * 5 : flower ? (phone ? 15 : 12) + random() * 6 : (phone ? 7 : 5) + z * 8,
       vx: butterfly ? 0.45 + random() * 0.4 : flower ? (random() - 0.5) * 0.12 : (random() - 0.4) * 0.45,
       vy: butterfly ? 0.05 + random() * 0.18 : flower ? (random() - 0.5) * 0.08 : 0.22 + z * 0.55,
       rot: random() * Math.PI * 2,
@@ -489,17 +491,19 @@ function countFor(season: Season, small: boolean): number {
     season === "qis" ? 95 :
     season === "yaz" ? 28 :
     18;
-  return small ? Math.round(n * 0.65) : n;
+  if (!small) return n;
+  return season === "qis" ? Math.round(n * 0.95) : Math.round(n * 0.8);
 }
 
 export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): SeasonalScene {
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) {
-    return { setSeason() {}, setEnabled() {}, destroy() {} };
+    return { setSeason() {}, setEnabled() {}, setSlow() {}, destroy() {} };
   }
 
   let season = initial;
   let enabled = true;
+  let slow = false;
   let running = true;
   let width = 0;
   let height = 0;
@@ -511,11 +515,12 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
   let builtFor = { w: 0, h: 0 };
 
   const resize = () => {
-    const w = Math.min(canvas.clientWidth || window.innerWidth, window.innerWidth);
-    const h = Math.min(canvas.clientHeight || window.innerHeight, window.innerHeight);
+    const view = window.visualViewport;
+    const w = Math.max(1, Math.round(view?.width || canvas.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.round(view?.height || canvas.clientHeight || window.innerHeight));
     if (w === builtFor.w && h === builtFor.h) return;
     builtFor = { w, h };
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.style.width = `${w}px`;
     canvas.style.height = `${h}px`;
     canvas.width = Math.max(1, Math.floor(w * dpr));
@@ -527,7 +532,7 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
   };
 
   const rebuild = () => {
-    particles = Array.from({ length: countFor(season, width < 700) }, () =>
+    particles = Array.from({ length: countFor(season, width < 768) }, () =>
       spawn(season, width, height, random, false),
     );
   };
@@ -542,7 +547,7 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
     const dtMs = Math.min(32, now - last);
     last = now;
     frame += dtMs;
-    const dt = dtMs / 16;
+    const dt = (dtMs / 16) * (slow ? 0.4 : 1);
     ctx.clearRect(0, 0, width, height);
 
     const hero = heroRect();
@@ -622,6 +627,8 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
   };
   let resizeTimer = 0;
   window.addEventListener("resize", onResize);
+  window.visualViewport?.addEventListener("resize", onResize);
+  window.visualViewport?.addEventListener("scroll", onResize);
 
   const onVisibility = () => {
     if (document.hidden) {
@@ -643,11 +650,16 @@ export function startSeasonalScene(canvas: HTMLCanvasElement, initial: Season): 
       enabled = value;
       if (!value) ctx.clearRect(0, 0, width, height);
     },
+    setSlow(value) {
+      slow = value;
+    },
     destroy() {
       running = false;
       cancelAnimationFrame(raf);
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("scroll", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
     },
   };
