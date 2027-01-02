@@ -63,10 +63,11 @@ export default function SeasonalEffects() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !mounted || reducedMotion) return;
+    if (!canvas || !mounted) return;
 
     const scene = startSeasonalScene(canvas, season);
     scene.setEnabled(enabled);
+    scene.setSlow(reducedMotion);
     return () => scene.destroy();
   }, [season, reducedMotion, mounted, enabled]);
 
@@ -74,13 +75,11 @@ export default function SeasonalEffects() {
 
   return (
     <>
-      {!reducedMotion && (
-        <canvas
-          ref={canvasRef}
-          className="pointer-events-none fixed inset-0 z-30 block h-full w-full max-w-[100vw] overflow-hidden"
-          aria-hidden
-        />
-      )}
+      <canvas
+        ref={canvasRef}
+        className="pointer-events-none fixed inset-0 z-40 block h-[100dvh] w-full"
+        aria-hidden
+      />
       {/* Fəsli düymə gizlədildi — fəsli Bakı vaxtına görə özü dəyişir. */}
       {false && (
         <button

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useReducedMotion } from "framer-motion";
@@ -105,6 +105,18 @@ function PlexusParticles({ count = 100 }: { count?: number }) {
 
 export default function PlexusBackground() {
     const reduceMotion = useReducedMotion();
+    const [phone, setPhone] = useState(false);
+
+    useEffect(() => {
+        const media = window.matchMedia("(max-width: 767px)");
+        const update = () => setPhone(media.matches);
+        update();
+        media.addEventListener("change", update);
+        return () => media.removeEventListener("change", update);
+    }, []);
+
+    if (phone) return null;
+
     return (
         <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
             <Canvas camera={{ position: [0, 0, 5], fov: 75 }} frameloop={reduceMotion ? "demand" : "always"}>
